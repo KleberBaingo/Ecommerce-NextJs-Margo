@@ -20,7 +20,7 @@ export const authOptions = {
   ],
   pages: {
     // Quem não é admin volta para a tela de login com uma mensagem
-    error: "/",
+    error: "/admin",
   },
   callbacks: {
     // Só deixa entrar quem está na lista de administradores

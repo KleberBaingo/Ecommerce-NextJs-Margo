@@ -2,7 +2,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useCarrinho } from "./Carrinho";
-import { IconeCasa, IconeConversa, IconePedidos, IconeSacola, IconeVoltar } from "./Icones";
+import { IconeCasa, IconeConversa, IconeMais, IconePedidos, IconeSacola, IconeVoltar } from "./Icones";
 import { linkWhatsapp } from "@/lib/whatsapp";
 
 // Estrutura de "app" da loja: barra superior opcional, barra de abas embaixo e botão da sacola
@@ -84,17 +84,16 @@ export default function AppShell({
           style={{ borderTop: "1px solid var(--linha)", paddingBottom: "env(safe-area-inset-bottom)" }}
           aria-label="Navegação"
         >
-          <div className="mx-auto grid h-[4.75rem] max-w-xl grid-cols-3">
+          <div className={`mx-auto grid h-[4.75rem] max-w-xl ${zap ? "grid-cols-4" : "grid-cols-3"}`}>
             <Aba href="/" ativo={pathname === "/"} rotulo="Início" Icone={IconeCasa} />
             <Aba href="/pedidos" ativo={pathname.startsWith("/pedido")} rotulo="Pedidos" Icone={IconePedidos} />
-            {zap ? (
+            {zap && (
               <a href={zap} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center gap-1 text-[0.95rem]" style={{ color: "var(--cacau-suave)" }}>
                 <IconeConversa className="h-7 w-7" />
                 Contato
               </a>
-            ) : (
-              <span />
             )}
+            <Aba href="/mais" ativo={pathname === "/mais"} rotulo="Mais" Icone={IconeMais} />
           </div>
         </nav>
       )}

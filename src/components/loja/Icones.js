@@ -52,3 +52,14 @@ export const IconeGrade = (p) => (
     <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2.5" />
   </svg>
 );
+export const IconeMais = ({ cheio, ...p }) => (
+  <svg viewBox="0 0 24 24" {...base} {...p}>
+    <circle cx="12" cy="8.5" r="3.8" fill={cheio ? "currentColor" : "none"} />
+    <path d="M4.5 20c.9-3.6 3.9-5.5 7.5-5.5s6.6 1.9 7.5 5.5" fill={cheio ? "currentColor" : "none"} />
+  </svg>
+);
+export const IconeSeta = (p) => (
+  <svg viewBox="0 0 24 24" {...base} strokeWidth={2} {...p}>
+    <path d="m9.5 5 7 7-7 7" />
+  </svg>
+);

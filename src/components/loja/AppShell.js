@@ -93,7 +93,7 @@ export default function AppShell({
                 Contato
               </a>
             )}
-            <Aba href="/mais" ativo={pathname === "/mais"} rotulo="Mais" Icone={IconeMais} />
+            <Aba href="/mais" ativo={pathname === "/mais"} rotulo="Perfil" Icone={IconeMais} />
           </div>
         </nav>
       )}

@@ -1,100 +1,112 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../pages/api/supabase'
+import { supabase, supabaseUrl } from '@/lib/supabase'
 import { useRouter } from 'next/router'
 import Spinner from '@/components/Spinner'
 import { ReactSortable } from 'react-sortablejs'
 import { toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import { adminFetch } from '@/lib/adminClient'
+
+const CDNURL = `${supabaseUrl}/storage/v1/object/public/imagens/`
 
 export default function ProductForm({
-  id: id,
+  id: existingId,
   name: existingName,
   description: existingDescription,
   price: existingPrice,
-  images: existingImages,
+  product_images: existingProductImages,
   category: assignedCategory,
-  properties: assignedProperties,
+  productProperties: assignedProperties,
 }) {
+  // Produto novo ganha o id já na abertura do formulário, assim as fotos
+  // podem ser enviadas para a pasta certa antes de o produto ser salvo.
+  const [id] = useState(() => existingId || crypto.randomUUID())
+  const isNewProduct = !existingId
+
   const [name, setName] = useState(existingName || '')
   const [description, setDescription] = useState(existingDescription || '')
   const [category, setCategory] = useState(assignedCategory || '')
   const [productProperties, setProductProperties] = useState(assignedProperties || {})
   const [price, setPrice] = useState(existingPrice || '')
-  const [images, setImages] = useState(existingImages || [])
-  const [product, setProduct] = useState([])
-  const [product_images, setProduct_images] = useState([])
-  const [goToProducts, setGoToProducts] = useState(false)
+  const [images, setImages] = useState([])
   const [isUploading, setIsUploading] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [categories, setCategories] = useState([])
-  const router = useRouter()
-  const isNewProductPage = router.pathname === '/products/new'
-
   const { push } = useRouter()
 
-  const CDNURL = 'https://vzuocrhedmeeumsepzxs.supabase.co/storage/v1/object/public/imagens/' //CDNURL + id + images.name
-
   useEffect(() => {
-    if (!isNewProductPage) {
-      getCategories()
-      getProduct()
-      getImages()
-    } else {
-      getCategories()
-    }
+    getCategories()
+    if (!isNewProduct) getImages()
   }, [])
 
-  useEffect(() => {
-    const imageURLs = images.slice(0).map((image) => {
-      return CDNURL + image.id + '/' + image.name
-    })
-    setProduct_images(imageURLs)
-  }, [images])
+  function imageUrl(image) {
+    return CDNURL + id + '/' + image.name
+  }
 
   async function saveProduct(ev) {
     ev.preventDefault()
+    setIsSaving(true)
 
-    let data, error
+    // A ordem das fotos é a ordem em que estão na tela (arrastáveis).
+    const product_images = images.map(imageUrl)
+    const fields = { name, description, price, product_images, category, productProperties }
 
-    if (id) {
-      ;({ data, error } = await supabase
-        .from('produtos')
-        .update({ name, description, price, product_images, category, productProperties })
-        .eq('id', id))
-    } else {
-      ;({ data, error } = await supabase
-        .from('produtos')
-        .insert({ name, description, price, product_images, category, productProperties }))
-    }
-
-    if (error) {
+    try {
+      await adminFetch('/api/admin/products', {
+        method: isNewProduct ? 'POST' : 'PUT',
+        body: { id, ...fields },
+      })
+    } catch (error) {
       console.error('Erro ao salvar produto:', error)
-      throw error
-    } else {
-      console.log('Produto salvo com sucesso!')
+      toast.error('Não foi possível salvar o produto: ' + error.message)
+      setIsSaving(false)
+      return
     }
 
-    setTimeout(() => {
-      push('/products')
-    }, 1500) // 3000 milissegundos = 3 segundos
+    toast.success(isNewProduct ? 'Produto criado com sucesso!' : 'Produto atualizado com sucesso!', {
+      autoClose: 1500,
+      hideProgressBar: true,
+    })
+    setTimeout(() => push('/products'), 1500)
   }
 
   async function uploadImages(ev) {
-    let files = ev.target?.files[0]
-    setIsUploading(true)
-    const { data, error } = await supabase.storage
-      .from('imagens')
-      .upload(id + '/' + files.name, files)
+    const files = Array.from(ev.target?.files || [])
+    ev.target.value = ''
+    if (!files.length) return
 
-    if (data) {
-      getImages()
-    } else {
-      console.log(error)
+    setIsUploading(true)
+    for (const file of files) {
+      try {
+        // O servidor gera um link de envio de uso único para esta foto
+        const { path, token } = await adminFetch('/api/admin/images', {
+          method: 'POST',
+          body: { productId: id, fileName: file.name },
+        })
+        const { error } = await supabase.storage
+          .from('imagens')
+          .uploadToSignedUrl(path, token, file, { contentType: file.type })
+        if (error) throw error
+      } catch (error) {
+        console.error(error)
+        toast.error(`Erro ao enviar ${file.name}: ${error.message}`)
+      }
     }
+    await getImages()
     setIsUploading(false)
   }
 
-  function updateImagesOrder(images) {
-    setImages(images)
+  async function removeImage(image) {
+    if (!confirm('Remover esta foto?')) return
+    try {
+      await adminFetch(
+        `/api/admin/images?productId=${id}&name=${encodeURIComponent(image.name)}`,
+        { method: 'DELETE' }
+      )
+      setImages((current) => current.filter((i) => i.name !== image.name))
+    } catch (error) {
+      toast.error('Erro ao remover a foto: ' + error.message)
+    }
   }
 
   async function getCategories() {
@@ -103,48 +115,28 @@ export default function ProductForm({
     if (data != null) {
       setCategories(data.sort((a, b) => a.id.localeCompare(b.id)))
     } else {
-      alert(error.message)
-    }
-  }
-
-  async function getProduct() {
-    try {
-      const { data, error } = await supabase.from('produtos').select('*').eq('id', id)
-
-      if (error) throw error
-      if (data != null) {
-        setProduct(data[0])
-        setName(data[0].name)
-        setPrice(data[0].price)
-        setDescription(data[0].description)
-        setCategory(data[0].category)
-        setProductProperties(data[0].productProperties)
-      }
-    } catch (error) {
-      console.log('o erro é ', { error })
+      toast.error('Erro ao carregar categorias: ' + error.message)
     }
   }
 
   async function getImages() {
-    const { data, error } = await supabase.storage.from('imagens').list(id + '/')
-
-    if (data !== null) {
-      setImages(data)
-    } else {
-      alert('Error loading images')
-      console.log(error)
+    let files
+    try {
+      files = await adminFetch(`/api/admin/images?productId=${id}`)
+    } catch (error) {
+      console.error(error)
+      toast.error('Erro ao carregar as fotos: ' + error.message)
+      return
     }
-  }
 
-  const handleClick = () => {
-    toast.success('Produto atualizado com sucesso!', {
-      position: 'top-right',
-      autoClose: 3000,
-      hideProgressBar: true,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: true,
-      progress: undefined,
+    // Mantém a ordem salva no produto; fotos novas vão para o final.
+    setImages((current) => {
+      const order = current.length ? current.map(imageUrl) : existingProductImages || []
+      const position = (f) => {
+        const i = order.indexOf(imageUrl(f))
+        return i === -1 ? Infinity : i
+      }
+      return [...files].sort((a, b) => position(a) - position(b))
     })
   }
 
@@ -158,22 +150,13 @@ export default function ProductForm({
 
   const propertiesToFill = []
 
-  if (categories.length > 0 && category) {
-    let catInfo = categories.find(({ id }) => id === category)
-
-    // Busca as propriedades da categoria atual
-    propertiesToFill.push(...catInfo.properties)
-
-    while (catInfo.parentCategory) {
-      // Encontra a categoria pai correspondente ao parentCategory da categoria atual
-      const parentCat = categories.find(({ id }) => id === catInfo.parentCategory)
-
-      // Busca as propriedades da categoria pai
-      propertiesToFill.push(...parentCat.properties)
-
-      // Atualiza catInfo com a categoria pai para continuar o loop
-      catInfo = parentCat
-    }
+  // Junta as propriedades da categoria escolhida e das categorias-pai
+  let catInfo = category ? categories.find(({ id }) => id === category) : null
+  while (catInfo) {
+    propertiesToFill.push(...(catInfo.properties || []))
+    catInfo = catInfo.parentCategory
+      ? categories.find(({ id }) => id === catInfo.parentCategory)
+      : null
   }
 
   return (
@@ -214,24 +197,27 @@ export default function ProductForm({
           </div>
         ))}
 
-      {!isNewProductPage && (
-        <div>
+      <div>
           <label>Fotos</label>
           <div className="mb-2 flex flex-wrap gap-2">
             <ReactSortable
               list={images}
               className="flex flex-wrap gap-1"
-              setList={updateImagesOrder}
+              setList={setImages}
             >
-              {!!images.length && (
-                <div>
-                  {images.slice(0).map((image) => (
-                    <div key={image.name} className="inline-block h-24 pr-2">
-                      <img src={CDNURL + id + '/' + image.name} alt="" className="rounded-lg" />
-                    </div>
-                  ))}
+              {images.map((image) => (
+                <div key={image.name} className="relative inline-block h-24 pr-2">
+                  <img src={imageUrl(image)} alt="" className="h-24 rounded-lg" />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(image)}
+                    title="Remover foto"
+                    className="absolute top-1 right-3 bg-white/90 text-red-600 rounded-full w-6 h-6 text-sm leading-6"
+                  >
+                    ×
+                  </button>
                 </div>
-              )}
+              ))}
             </ReactSortable>
             {isUploading && (
               <div className="h-24 p-1 bg-gray-200 flex items-center">
@@ -255,12 +241,11 @@ export default function ProductForm({
                 />
               </svg>
               <div>Upload</div>
-              <input type="file" onChange={uploadImages} className="hidden" />
+              <input type="file" accept="image/*" multiple onChange={uploadImages} className="hidden" />
             </label>
-            {!images?.length && <div>Sem fotos nesse produto </div>}
+            {!images?.length && !isUploading && <div>Sem fotos nesse produto</div>}
           </div>
         </div>
-      )}
 
       <label>Descrição</label>
       <textarea
@@ -275,8 +260,8 @@ export default function ProductForm({
         value={price}
         onChange={(ev) => setPrice(ev.target.value)}
       />
-      <button onClick={handleClick} type="submit" className="btn-primary">
-        Salvar
+      <button type="submit" className="btn-primary" disabled={isSaving || isUploading}>
+        {isSaving ? 'Salvando...' : 'Salvar'}
       </button>
     </form>
   )

@@ -23,7 +23,7 @@ Este é um projeto de e-commerce de bolos construído usando Next.js, React, Tai
 
 1. Clone este repositório em sua máquina local.
 2. Instale as dependências do projeto com `npm install`.
-3. Configure as variáveis de ambiente necessárias para a aplicação, incluindo as chaves de API para o Supabase e o endereço do banco de dados MongoDB.
+3. Copie o arquivo `.env.example` para `.env.local` e preencha as chaves do Supabase, do Google e a lista `ADMIN_EMAILS` (só esses e-mails conseguem entrar no painel).
 4. Inicie o servidor de desenvolvimento com `npm run dev`.
 5. Abra o navegador e navegue para `http://localhost:3000` para visualizar a aplicação.
 

@@ -1,10 +1,11 @@
 import Layout from '@/components/Layout'
 import { useEffect, useState } from 'react'
-import { supabase } from '../../api/supabase'
+import { supabase } from '@/lib/supabase'
 import { useRouter, useParams } from 'next/router'
 
 import { ToastContainer, toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import { adminFetch } from '@/lib/adminClient'
 
 export default function deleteProduct() {
   const { push } = useRouter()
@@ -39,34 +40,19 @@ export default function deleteProduct() {
     }
   }
   async function deleteProduct(ev) {
-    const { data, error } = await supabase.from('produtos').delete().eq('id', id) // usa a instância supabase para inserir um novo produto
-    if (error) {
-      // throw error;
-      console.error('Erro ao atualizar produto:', error)
-    } else {
-      console.log('Produto atualizado com sucesso!')
-      setTimeout(() => {
-        push('/products')
-      }, 1500) // 3000 milissegundos = 3 segundos
+    try {
+      await adminFetch(`/api/admin/products?id=${id}`, { method: 'DELETE' })
+      toast.success('Produto deletado com sucesso!', { autoClose: 1500, hideProgressBar: true })
+      setTimeout(() => push('/products'), 1500)
+    } catch (error) {
+      console.error('Erro ao deletar produto:', error)
+      toast.error('Não foi possível deletar: ' + error.message)
     }
-  }
-
-  const handleClick = () => {
-    toast.success('Produto Deletado com sucesso!', {
-      position: 'top-right',
-      autoClose: 3000,
-      hideProgressBar: true,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: true,
-      progress: undefined,
-    })
   }
 
   return (
     <Layout>
       <h1>Tem certeza que quer deletar : {product.name} ?</h1>
-      <thead></thead>
       <table className="mt-3 basic">
         <thead>
           <tr className="text-center">
@@ -74,6 +60,7 @@ export default function deleteProduct() {
             <td>{product.name}</td>
           </tr>
         </thead>
+        <tbody>
         <tr className="text-center">
           <td>Descrição</td>
           <td> {product.description}</td>
@@ -82,20 +69,18 @@ export default function deleteProduct() {
           <td>Preço</td>
           <td>{product.price}</td>
         </tr>
+        </tbody>
       </table>
 
       <div className="p-2 flex justify-center gap-5">
         <button
-          onClick={() => {
-            deleteProduct()
-            handleClick()
-          }}
-          type="submit"
+          onClick={deleteProduct}
+          type="button"
           className="btn-red"
         >
           Confirmar e deletar
         </button>
-        <button onClick={goBack} type="submit" className="btn-default">
+        <button onClick={goBack} type="button" className="btn-default">
           Recusar e voltar
         </button>
         <ToastContainer />

@@ -1,50 +1,42 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import LojaLayout from "@/components/loja/LojaLayout";
+import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
-import Quantidade from "@/components/loja/Quantidade";
 import { useCarrinho } from "@/components/loja/Carrinho";
+import { IconeCalendario, IconeLixeira } from "@/components/loja/Icones";
 import { carregarConfig, configPublica, entregaAtual } from "@/lib/loja";
 import { formatarData, formatarLimite, formatarPreco } from "@/lib/entrega";
+import { lerCliente, salvarCliente, salvarPedido } from "@/lib/clienteLocal";
 
 export async function getServerSideProps() {
   const config = await carregarConfig();
   return { props: { config: configPublica(config), entrega: entregaAtual(config) } };
 }
 
-const CHAVE_CLIENTE = "margo-cliente";
+const VAZIO = { nome: "", telefone: "", setor: "", observacao: "" };
 
-function lerCliente() {
-  try {
-    return JSON.parse(window.localStorage.getItem(CHAVE_CLIENTE) || "{}");
-  } catch {
-    return {};
-  }
-}
-
-export default function Carrinho({ config, entrega }) {
+export default function Sacola({ config, entrega }) {
   const carrinho = useCarrinho();
   const router = useRouter();
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState(VAZIO);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
 
   // Preenche nome/telefone/setor usados no último pedido
   useEffect(() => {
     const c = lerCliente();
-    setForm({ nome: c.nome || "", telefone: c.telefone || "", setor: c.setor || "", observacao: "" });
+    setForm({ ...VAZIO, nome: c.nome || "", telefone: c.telefone || "", setor: c.setor || "" });
   }, []);
-  const dados = form || { nome: "", telefone: "", setor: "", observacao: "" };
-  const campo = (k) => ({
-    value: dados[k],
-    onChange: (e) => setForm({ ...dados, [k]: e.target.value }),
-  });
 
+  const campo = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
   const podePedir = config.loja_aberta && !!entrega;
+  const vazio = carrinho.carregado && carrinho.itens.length === 0;
 
   async function fazerPedido(e) {
-    e.preventDefault();
+    e?.preventDefault();
+    const formEl = document.getElementById("form-pedido");
+    if (formEl && !formEl.reportValidity()) return;
     setErro("");
     setEnviando(true);
     try {
@@ -52,18 +44,14 @@ export default function Carrinho({ config, entrega }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...dados,
+          ...form,
           itens: carrinho.itens.map((i) => ({ id: i.id, quantidade: i.quantidade })),
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Não foi possível registrar o pedido. Tente de novo.");
-      try {
-        window.localStorage.setItem(
-          CHAVE_CLIENTE,
-          JSON.stringify({ nome: dados.nome, telefone: dados.telefone, setor: dados.setor })
-        );
-      } catch {}
+      salvarCliente(form);
+      salvarPedido(json.id);
       carrinho.limpar();
       router.push(`/pedido/${json.id}`);
     } catch (err) {
@@ -72,62 +60,140 @@ export default function Carrinho({ config, entrega }) {
     }
   }
 
-  if (!carrinho.carregado) return <LojaLayout config={config} titulo="Seu pedido" esconderCarrinho />;
+  const barraTopo = {
+    titulo: "Sacola",
+    voltar: "/",
+    acao:
+      carrinho.itens.length > 0 ? (
+        <button
+          type="button"
+          className="px-2 text-lg"
+          onClick={() => confirm("Tirar todos os itens da sacola?") && carrinho.limpar()}
+        >
+          Limpar
+        </button>
+      ) : null,
+  };
 
-  if (carrinho.itens.length === 0) {
+  if (!carrinho.carregado) return <AppShell config={config} titulo="Sacola" barraTopo={barraTopo} abas={false} sacolaFlutuante={false} />;
+
+  if (vazio) {
     return (
-      <LojaLayout config={config} titulo="Seu pedido" esconderCarrinho>
-        <section className="py-16 text-center">
-          <h1 className="fonte-marca text-4xl">Seu pedido está vazio</h1>
-          <p className="mt-3">Escolha seus bolos no cardápio.</p>
-          <Link href="/" className="botao mt-8">
+      <AppShell config={config} titulo="Sacola" barraTopo={barraTopo} sacolaFlutuante={false}>
+        <section className="px-6 py-20 text-center">
+          <p className="text-2xl font-semibold">Sua sacola está vazia</p>
+          <p className="mt-2" style={{ color: "var(--cacau-suave)" }}>
+            Escolha seus bolos no cardápio.
+          </p>
+          <Link href="/" className="botao mt-8 w-full">
             Ver cardápio
           </Link>
         </section>
-      </LojaLayout>
+      </AppShell>
     );
   }
 
-  return (
-    <LojaLayout config={config} titulo="Seu pedido" esconderCarrinho>
-      <Link href="/" className="mt-6 inline-block text-sm font-semibold" style={{ color: "var(--morango)" }}>
-        ← Continuar escolhendo
-      </Link>
-      <h1 className="fonte-marca mt-4 text-4xl">Seu pedido</h1>
-
-      <ul className="mt-6 divide-y" style={{ borderColor: "var(--glace)" }}>
-        {carrinho.itens.map((i) => (
-          <li key={i.id} className="flex items-center gap-3 py-4" style={{ borderColor: "var(--glace)" }}>
-            <FotoProduto produto={i} className="h-16 w-16 shrink-0 rounded-xl" tamanho="text-2xl" />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold leading-snug">{i.nome}</p>
-              <p className="text-sm" style={{ color: "var(--cacau-suave)" }}>
-                {formatarPreco(i.preco)} cada
-              </p>
-            </div>
-            <Quantidade valor={i.quantidade} onChange={(q) => carrinho.alterar(i.id, q)} />
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-2 flex items-baseline justify-between border-t pt-4" style={{ borderColor: "var(--cacau)" }}>
-        <span className="text-lg font-semibold">Total</span>
-        <span className="text-2xl font-bold">{formatarPreco(carrinho.total)}</span>
-      </div>
-
+  const resumo = (
+    <div>
+      <p className="titulo-secao text-base">Resumo do pedido</p>
+      <dl className="mt-3 space-y-1.5 text-lg">
+        <div className="flex justify-between" style={{ color: "var(--cacau-suave)" }}>
+          <dt>Subtotal</dt>
+          <dd>{formatarPreco(carrinho.total)}</dd>
+        </div>
+        <div className="flex justify-between" style={{ color: "var(--cacau-suave)" }}>
+          <dt>Entrega</dt>
+          <dd>Grátis</dd>
+        </div>
+        <div className="flex justify-between text-xl font-semibold">
+          <dt>Total</dt>
+          <dd>{formatarPreco(carrinho.total)}</dd>
+        </div>
+      </dl>
       {podePedir ? (
-        <form onSubmit={fazerPedido} className="mt-10 space-y-4">
-          <div className="rounded-2xl px-4 py-3" style={{ background: "var(--glace)" }}>
-            Entrega <strong>{formatarData(entrega)}</strong>
-            {config.empresa ? ` na ${config.empresa}` : ""}. Pedidos até {formatarLimite(config)}.
+        <button type="button" className="botao mt-4 w-full" disabled={enviando} onClick={fazerPedido}>
+          {enviando ? "Registrando pedido..." : "Fazer pedido e pagar com Pix"}
+        </button>
+      ) : (
+        <p className="mt-4 rounded-xl px-4 py-3 text-center" style={{ background: "var(--fundo)" }}>
+          A loja não está recebendo pedidos agora. Sua sacola fica salva.
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <AppShell config={config} titulo="Sacola" barraTopo={barraTopo} abas={false} sacolaFlutuante={false} rodape={resumo}>
+      <section className="px-4 pt-6">
+        <h2 className="titulo-secao px-1 text-base">Itens do pedido</h2>
+        <ul className="mt-4 space-y-4">
+          {carrinho.itens.map((i) => (
+            <li key={i.id} className="cartao p-4">
+              <div className="flex gap-4">
+                <div className="relative shrink-0">
+                  <FotoProduto produto={i} className="h-24 w-24 rounded-2xl" tamanho="text-3xl" />
+                  <span
+                    className="absolute bottom-1.5 left-1.5 grid h-7 min-w-7 place-items-center rounded-full px-1 text-sm font-bold text-white"
+                    style={{ background: "var(--cacau)" }}
+                  >
+                    {i.quantidade}
+                  </span>
+                </div>
+                <p className="text-[1.15rem] leading-snug tracking-wide">{i.nome}</p>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <p className="text-lg" style={{ color: "var(--morango)" }}>
+                  {formatarPreco(i.preco * i.quantidade)}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="grid h-12 w-12 place-items-center rounded-xl"
+                    style={{ background: "var(--rosa)" }}
+                    onClick={() => carrinho.alterar(i.id, i.quantidade - 1)}
+                    aria-label={i.quantidade === 1 ? `Remover ${i.nome}` : `Diminuir ${i.nome}`}
+                  >
+                    {i.quantidade === 1 ? <IconeLixeira className="h-6 w-6" /> : <span className="text-2xl">−</span>}
+                  </button>
+                  <span className="w-8 text-center text-lg" aria-live="polite">
+                    {i.quantidade}
+                  </span>
+                  <button
+                    type="button"
+                    className="grid h-12 w-12 place-items-center rounded-xl text-2xl"
+                    style={{ background: "var(--rosa)" }}
+                    onClick={() => carrinho.alterar(i.id, i.quantidade + 1)}
+                    aria-label={`Aumentar ${i.nome}`}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Link href="/" className="mt-6 block text-center text-lg" style={{ color: "var(--rosa-forte)" }}>
+          Adicionar mais itens
+        </Link>
+      </section>
+
+      {podePedir && (
+        <form id="form-pedido" onSubmit={fazerPedido} className="mt-8 space-y-4 px-4">
+          <div className="cartao flex items-center gap-3 p-4">
+            <IconeCalendario className="h-7 w-7 shrink-0" />
+            <p>
+              Entrega <strong>{formatarData(entrega)}</strong>
+              {config.empresa ? ` na ${config.empresa}` : ""}. Pedidos até {formatarLimite(config)}.
+            </p>
           </div>
 
+          <h2 className="titulo-secao px-1 pt-2 text-base">Seus dados</h2>
           <label className="block">
-            <span className="mb-1 block font-semibold">Seu nome</span>
+            <span className="mb-1 block">Nome</span>
             <input className="campo" required minLength={2} maxLength={80} autoComplete="name" {...campo("nome")} />
           </label>
           <label className="block">
-            <span className="mb-1 block font-semibold">WhatsApp</span>
+            <span className="mb-1 block">WhatsApp</span>
             <input
               className="campo"
               required
@@ -140,35 +206,23 @@ export default function Carrinho({ config, entrega }) {
             />
           </label>
           <label className="block">
-            <span className="mb-1 block font-semibold">Setor ou andar</span>
-            <span className="mb-1 block text-sm" style={{ color: "var(--cacau-suave)" }}>
-              Para a entrega chegar até você.
-            </span>
-            <input className="campo" maxLength={80} {...campo("setor")} />
+            <span className="mb-1 block">Setor ou andar</span>
+            <input className="campo" maxLength={80} placeholder="Para a entrega chegar até você" {...campo("setor")} />
           </label>
           <label className="block">
-            <span className="mb-1 block font-semibold">Observação (opcional)</span>
+            <span className="mb-1 block">Observação (opcional)</span>
             <textarea className="campo" rows={2} maxLength={500} {...campo("observacao")} />
           </label>
 
           {erro && (
-            <p role="alert" className="rounded-xl px-4 py-3 font-medium text-white" style={{ background: "var(--morango-escuro)" }}>
+            <p role="alert" className="rounded-xl px-4 py-3 font-medium text-white" style={{ background: "var(--morango)" }}>
               {erro}
             </p>
           )}
-
-          <button type="submit" className="botao w-full py-4 text-lg" disabled={enviando}>
-            {enviando ? "Registrando pedido..." : `Fazer pedido de ${formatarPreco(carrinho.total)}`}
-          </button>
-          <p className="text-center text-sm" style={{ color: "var(--cacau-suave)" }}>
-            Na próxima tela aparece o Pix para pagamento.
-          </p>
+          {/* permite enviar com Enter no teclado */}
+          <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
         </form>
-      ) : (
-        <p className="mt-10 rounded-2xl px-4 py-3" style={{ background: "var(--glace)" }}>
-          A loja não está recebendo pedidos agora. Seu carrinho fica salvo para quando reabrir.
-        </p>
       )}
-    </LojaLayout>
+    </AppShell>
   );
 }

@@ -1,5 +1,5 @@
 export default function Quantidade({ valor, onChange, min = 0 }) {
-  const estilo = { background: "#fff", border: "1.5px solid var(--glace)" };
+  const estilo = { background: "#fff", border: "1.5px solid var(--linha)" };
   return (
     <div className="inline-flex items-center rounded-full" style={estilo}>
       <button

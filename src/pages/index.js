@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import LojaLayout from "@/components/loja/LojaLayout";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
 import Quantidade from "@/components/loja/Quantidade";
 import { useCarrinho } from "@/components/loja/Carrinho";
+import { IconeCalendario, IconeGrade, IconeLocal } from "@/components/loja/Icones";
 import { carregarCatalogo, carregarConfig, configPublica, entregaAtual } from "@/lib/loja";
 import { formatarData, formatarLimite, formatarPreco } from "@/lib/entrega";
 
@@ -20,154 +20,166 @@ export async function getServerSideProps({ res }) {
   };
 }
 
-const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-
-// Categoria "raiz" de cada categoria (Bolo de Pote -> Bolos)
-function mapaRaiz(categorias) {
+// Agrupa os produtos pela categoria principal (Bolo de Pote entra em Bolos)
+function montarSecoes(produtos, categorias) {
   const porId = Object.fromEntries(categorias.map((c) => [c.id, c]));
-  const raiz = {};
-  for (const c of categorias) {
-    let atual = c;
+  const raizDe = (id) => {
+    let atual = porId[id];
     const vistos = new Set();
-    while (atual.parentCategory && porId[atual.parentCategory] && !vistos.has(atual.id)) {
+    while (atual?.parentCategory && porId[atual.parentCategory] && !vistos.has(atual.id)) {
       vistos.add(atual.id);
       atual = porId[atual.parentCategory];
     }
-    raiz[c.id] = atual.id;
+    return atual?.id || "outros";
+  };
+  const grupos = new Map();
+  for (const p of produtos) {
+    const r = raizDe(p.category);
+    if (!grupos.has(r)) grupos.set(r, []);
+    grupos.get(r).push(p);
   }
-  return raiz;
+  const secoes = categorias
+    .filter((c) => grupos.has(c.id))
+    .map((c) => ({ id: c.id, nome: c.name, produtos: grupos.get(c.id) }));
+  if (grupos.has("outros")) secoes.push({ id: "outros", nome: "Outros", produtos: grupos.get("outros") });
+  return secoes;
 }
+
+const fotoDaSecao = (s) => s.produtos.find((p) => p.product_images?.length) || s.produtos[0];
 
 export default function Loja({ config, entrega, produtos, categorias }) {
   const carrinho = useCarrinho();
-  const [filtro, setFiltro] = useState("tudo");
   const [aberto, setAberto] = useState(null);
+  const [cliente, setCliente] = useState("");
+  const [barraFixa, setBarraFixa] = useState(false);
+  const atalhosRef = useRef(null);
 
-  const raiz = useMemo(() => mapaRaiz(categorias), [categorias]);
-  const filtros = useMemo(() => {
-    const usadas = new Set(produtos.map((p) => raiz[p.category]).filter(Boolean));
-    return categorias.filter((c) => usadas.has(c.id));
-  }, [produtos, categorias, raiz]);
-  const nomeCategoria = useMemo(
-    () => Object.fromEntries(categorias.map((c) => [c.id, c.name])),
-    [categorias]
-  );
-
-  const visiveis = filtro === "tudo" ? produtos : produtos.filter((p) => raiz[p.category] === filtro);
+  const secoes = useMemo(() => montarSecoes(produtos, categorias), [produtos, categorias]);
   const podePedir = config.loja_aberta && !!entrega;
 
+  useEffect(() => {
+    try {
+      const c = JSON.parse(window.localStorage.getItem("margo-cliente") || "{}");
+      if (c.nome) setCliente(c.nome.split(" ")[0]);
+    } catch {}
+  }, []);
+
+  // Mostra a barra de categorias fixa quando os atalhos com foto saem da tela
+  useEffect(() => {
+    const el = atalhosRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(([e]) => setBarraFixa(!e.isIntersecting && e.boundingClientRect.top < 0));
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const irPara = useCallback((id) => {
+    document.getElementById(`secao-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   return (
-    <LojaLayout config={config}>
-      <section className="pb-8 pt-10">
-        {podePedir ? (
-          <>
-            <p className="text-base font-medium" style={{ color: "var(--cacau-suave)" }}>
-              Próxima entrega{config.empresa ? ` na ${config.empresa}` : ""}
+    <AppShell config={config}>
+      {/* Topo rosado com saudação e entrega */}
+      <section className="rounded-b-[2.5rem] px-5 pb-7 pt-6" style={{ background: "var(--topo)" }}>
+        <p className="text-xl">
+          Olá{cliente ? ", " : "!"}
+          {cliente && <strong>{cliente}</strong>}
+        </p>
+        <p className="fonte-marca mt-0.5 text-2xl" style={{ color: "var(--morango)" }}>
+          {config.nome_loja}
+        </p>
+
+        <div className="mt-5 flex items-center gap-3">
+          <IconeLocal className="h-8 w-8 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[1.05rem] font-bold uppercase tracking-wide">
+              {config.empresa || "Entrega semanal"}
             </p>
-            <h1 className="fonte-marca mt-1 text-[2.6rem] leading-[1.05] sm:text-6xl" style={{ color: "var(--cacau)" }}>
-              {capitalizar(formatarData(entrega))}
-            </h1>
-            <p className="mt-3 text-lg">
-              Faça seu pedido até <strong>{formatarLimite(config)}</strong>.
+            <p className="leading-snug" style={{ color: "var(--cacau-suave)" }}>
+              {podePedir ? `Pedidos até ${formatarLimite(config)}` : "Pedidos pausados no momento"}
             </p>
-          </>
-        ) : (
-          <>
-            <h1 className="fonte-marca text-4xl leading-tight sm:text-5xl">Pedidos pausados</h1>
-            <p className="mt-3 text-lg">
-              A loja não está recebendo pedidos agora. Você ainda pode ver o cardápio.
-            </p>
-          </>
-        )}
-        {config.aviso && (
-          <p
-            className="mt-5 rounded-2xl px-4 py-3 text-[0.95rem]"
-            style={{ background: "var(--pistache)" }}
-          >
-            {config.aviso}
-          </p>
-        )}
+          </div>
+          {podePedir && (
+            <span
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2.5 font-semibold"
+              style={{ borderBottom: "3px solid var(--cacau)" }}
+              title={`Entrega ${formatarData(entrega)}`}
+            >
+              <IconeCalendario className="h-5 w-5" />
+              {formatarData(entrega).split(",")[0].slice(0, 3)} {entrega.slice(8, 10)}/{entrega.slice(5, 7)}
+            </span>
+          )}
+        </div>
       </section>
 
-      {filtros.length > 1 && (
-        <nav aria-label="Categorias" className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1">
-          {[{ id: "tudo", name: "Tudo" }, ...filtros].map((c) => {
-            const ativo = filtro === c.id;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setFiltro(c.id)}
-                aria-pressed={ativo}
-                className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold"
-                style={
-                  ativo
-                    ? { background: "var(--cacau)", color: "#fff" }
-                    : { background: "#fff", border: "1.5px solid var(--glace)" }
-                }
-              >
-                {c.name}
-              </button>
-            );
-          })}
+      {/* Atalhos de categoria com foto */}
+      {secoes.length > 1 && (
+        <nav ref={atalhosRef} aria-label="Categorias" className="sem-barra flex gap-4 overflow-x-auto px-5 pb-2 pt-5">
+          <Atalho rotulo="Ver todos" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+            <IconeGrade className="h-10 w-10" />
+          </Atalho>
+          {secoes.map((s) => (
+            <Atalho key={s.id} rotulo={s.nome} onClick={() => irPara(s.id)}>
+              <FotoProduto produto={fotoDaSecao(s)} className="h-full w-full" tamanho="text-3xl" />
+            </Atalho>
+          ))}
         </nav>
       )}
 
-      {visiveis.length === 0 ? (
-        <p className="py-10 text-center" style={{ color: "var(--cacau-suave)" }}>
+      {/* Barra fixa de categorias ao rolar */}
+      {barraFixa && (
+        <div className="fixed inset-x-0 top-0 z-20" style={{ background: "var(--topo)" }}>
+          <div className="sem-barra mx-auto flex max-w-xl gap-2 overflow-x-auto px-4 py-3">
+            {secoes.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => irPara(s.id)}
+                className="cartao flex shrink-0 items-center gap-2 rounded-xl py-1.5 pl-1.5 pr-4 text-sm font-semibold uppercase tracking-wider"
+              >
+                <FotoProduto produto={fotoDaSecao(s)} className="h-9 w-9 rounded-lg" tamanho="text-base" />
+                {s.nome}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {config.aviso && (
+        <div className="mx-5 mt-5 rounded-3xl px-6 py-6" style={{ background: "var(--cacau)", color: "#fff" }}>
+          <p className="fonte-marca text-2xl leading-tight">{config.aviso}</p>
+        </div>
+      )}
+
+      {secoes.length === 0 && (
+        <p className="px-5 py-16 text-center" style={{ color: "var(--cacau-suave)" }}>
           O cardápio desta semana ainda não foi publicado. Volte mais tarde.
         </p>
-      ) : (
-        <ul className="divide-y" style={{ borderColor: "var(--glace)" }}>
-          {visiveis.map((p) => {
-            const noCarrinho = carrinho.itens.find((i) => i.id === p.id)?.quantidade || 0;
-            return (
-              <li key={p.id} className="flex items-center gap-4 py-4" style={{ borderColor: "var(--glace)" }}>
-                <button
-                  type="button"
-                  onClick={() => setAberto(p)}
-                  className="flex min-w-0 flex-1 items-center gap-4 text-left"
-                >
-                  <FotoProduto produto={p} className="h-20 w-20 shrink-0 rounded-2xl" />
-                  <span className="min-w-0">
-                    <span className="block text-[1.05rem] font-semibold leading-snug">{p.name}</span>
-                    <span className="mt-0.5 block text-sm" style={{ color: "var(--cacau-suave)" }}>
-                      {nomeCategoria[p.category] || ""}
-                    </span>
-                    <span className="mt-1 block font-semibold" style={{ color: "var(--morango)" }}>
-                      {formatarPreco(p.price)}
-                    </span>
-                  </span>
-                </button>
-                {podePedir && (
-                  <button
-                    type="button"
-                    onClick={() => carrinho.adicionar(p)}
-                    className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl leading-none text-white"
-                    style={{ background: "var(--morango)" }}
-                    aria-label={`Adicionar ${p.name} ao pedido`}
-                  >
-                    +
-                    {noCarrinho > 0 && (
-                      <span
-                        className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
-                        style={{ background: "var(--cacau)" }}
-                      >
-                        {noCarrinho}
-                      </span>
-                    )}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
       )}
+
+      {secoes.map((s) => (
+        <section key={s.id} id={`secao-${s.id}`} className="mt-8 scroll-mt-20">
+          <h2 className="titulo-secao px-5">{s.nome}</h2>
+          <div className="sem-barra mt-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6">
+            {s.produtos.map((p) => (
+              <CartaoProduto
+                key={p.id}
+                produto={p}
+                podePedir={podePedir}
+                quantidade={carrinho.itens.find((i) => i.id === p.id)?.quantidade || 0}
+                onAbrir={() => setAberto(p)}
+                onAdicionar={() => carrinho.adicionar(p)}
+                onAlterar={(q) => carrinho.alterar(p.id, q)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
 
       {aberto && (
         <DetalheProduto
           produto={aberto}
-          categoria={nomeCategoria[aberto.category]}
+          categoria={categorias.find((c) => c.id === aberto.category)?.name}
           podePedir={podePedir}
           onFechar={() => setAberto(null)}
           onAdicionar={(qtd) => {
@@ -176,22 +188,57 @@ export default function Loja({ config, entrega, produtos, categorias }) {
           }}
         />
       )}
+    </AppShell>
+  );
+}
 
-      {carrinho.carregado && carrinho.quantidade > 0 && !aberto && (
-        <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-4">
-          <Link
-            href="/carrinho"
-            className="mx-auto flex w-full max-w-2xl items-center justify-between rounded-2xl px-5 py-4 text-base font-semibold text-white shadow-lg"
-            style={{ background: "var(--morango)" }}
-          >
-            <span>
-              Ver pedido ({carrinho.quantidade} {carrinho.quantidade === 1 ? "item" : "itens"})
-            </span>
-            <span>{formatarPreco(carrinho.total)}</span>
-          </Link>
-        </div>
-      )}
-    </LojaLayout>
+function Atalho({ rotulo, onClick, children }) {
+  return (
+    <button type="button" onClick={onClick} className="flex w-24 shrink-0 flex-col items-center gap-2 text-center">
+      <span className="cartao grid h-24 w-24 place-items-center overflow-hidden rounded-[1.4rem] p-1.5">
+        <span className="grid h-full w-full place-items-center overflow-hidden rounded-[1rem]">{children}</span>
+      </span>
+      <span className="text-[0.95rem] leading-tight">{rotulo}</span>
+    </button>
+  );
+}
+
+function CartaoProduto({ produto, podePedir, quantidade, onAbrir, onAdicionar, onAlterar }) {
+  return (
+    <article className="cartao flex w-[17rem] shrink-0 snap-start flex-col overflow-hidden">
+      <button type="button" onClick={onAbrir} className="block" aria-label={`Ver detalhes de ${produto.name}`}>
+        <FotoProduto produto={produto} className="aspect-square w-full" tamanho="text-7xl" />
+      </button>
+      <div className="flex flex-1 flex-col p-4">
+        <button type="button" onClick={onAbrir} className="text-left">
+          <h3 className="line-clamp-2 text-[1.2rem] leading-snug tracking-wide">{produto.name}</h3>
+          <p className="mt-1 text-[1.15rem]" style={{ color: "var(--morango)" }}>
+            {formatarPreco(produto.price)}
+          </p>
+        </button>
+        {podePedir && (
+          <div className="mt-auto pt-4">
+            {quantidade > 0 ? (
+              <div className="flex items-center justify-between rounded-xl" style={{ background: "var(--rosa)" }}>
+                <button type="button" className="h-12 w-14 text-2xl" onClick={() => onAlterar(quantidade - 1)} aria-label={`Diminuir ${produto.name}`}>
+                  −
+                </button>
+                <span className="text-lg font-semibold" aria-live="polite">
+                  {quantidade}
+                </span>
+                <button type="button" className="h-12 w-14 text-2xl" onClick={() => onAlterar(quantidade + 1)} aria-label={`Aumentar ${produto.name}`}>
+                  +
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="botao-rosa w-full" onClick={onAdicionar}>
+                Adicionar
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -214,20 +261,13 @@ function DetalheProduto({ produto, categoria, podePedir, onFechar, onAdicionar }
   }, [onFechar]);
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="detalhe-titulo">
+    <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="detalhe-titulo">
       <button type="button" className="absolute inset-0 bg-black/40" onClick={onFechar} aria-label="Fechar" tabIndex={-1} />
-      <div
-        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl sm:rounded-3xl"
-        style={{ background: "var(--cobertura)" }}
-      >
-        <div className="flex snap-x snap-mandatory overflow-x-auto">
+      <div className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] bg-white sm:rounded-[2rem]">
+        <div className="sem-barra flex snap-x snap-mandatory overflow-x-auto">
           {fotos.map((url, i) => (
-            <div key={i} className={`${url ? "aspect-[4/3]" : "aspect-[2/1]"} w-full shrink-0 snap-center`}>
-              <FotoProduto
-                produto={url ? { product_images: [url] } : produto}
-                className="h-full w-full"
-                tamanho="text-7xl"
-              />
+            <div key={i} className={`${url ? "aspect-square" : "aspect-[2/1]"} w-full shrink-0 snap-center`}>
+              <FotoProduto produto={url ? { product_images: [url] } : produto} className="h-full w-full" tamanho="text-7xl" />
             </div>
           ))}
         </div>
@@ -235,29 +275,28 @@ function DetalheProduto({ produto, categoria, podePedir, onFechar, onAdicionar }
           ref={fechar}
           type="button"
           onClick={onFechar}
-          className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-xl"
+          className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-2xl shadow"
           aria-label="Fechar"
         >
           ×
         </button>
+        {fotos.length > 1 && (
+          <p className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-sm shadow">{fotos.length} fotos, deslize</p>
+        )}
 
         <div className="p-6">
-          {categoria && (
-            <p className="text-sm" style={{ color: "var(--cacau-suave)" }}>
-              {categoria}
-            </p>
-          )}
-          <h2 id="detalhe-titulo" className="text-2xl font-bold leading-tight">
+          {categoria && <p style={{ color: "var(--cacau-suave)" }}>{categoria}</p>}
+          <h2 id="detalhe-titulo" className="text-2xl leading-tight tracking-wide">
             {produto.name}
           </h2>
-          <p className="mt-1 text-xl font-semibold" style={{ color: "var(--morango)" }}>
+          <p className="mt-2 text-xl" style={{ color: "var(--morango)" }}>
             {formatarPreco(produto.price)}
           </p>
-          {produto.description && <p className="mt-4 leading-relaxed">{produto.description}</p>}
+          {produto.description && <p className="mt-4 text-[1.05rem] leading-relaxed">{produto.description}</p>}
           {props.length > 0 && (
-            <dl className="mt-4 flex flex-wrap gap-2 text-sm">
+            <dl className="mt-4 flex flex-wrap gap-2">
               {props.map(([k, v]) => (
-                <div key={k} className="rounded-full px-3 py-1" style={{ background: "var(--glace)" }}>
+                <div key={k} className="rounded-full px-3 py-1" style={{ background: "var(--fundo)", border: "1px solid var(--linha)" }}>
                   <dt className="inline capitalize">{k}: </dt>
                   <dd className="inline font-semibold">{v}</dd>
                 </div>

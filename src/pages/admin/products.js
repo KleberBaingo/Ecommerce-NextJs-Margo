@@ -25,7 +25,7 @@ export default function Product() {
 
   return (
     <Layout>
-      <Link className="bg-violet-900 text-white rounded-md py-2 px-2" href={"/products/new"}>
+      <Link className="bg-violet-900 text-white rounded-md py-2 px-2" href={"/admin/products/new"}>
         Adicionar Produto
       </Link>
       <table className="mt-3 basic">
@@ -40,7 +40,7 @@ export default function Product() {
             <tr key={product.id}>
               <td>{product.name}</td>
               <td>
-                <Link href={"/products/edit/" + product.id}>
+                <Link href={"/admin/products/edit/" + product.id}>
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
@@ -58,7 +58,7 @@ export default function Product() {
                   Editar
                 </Link>
 
-                <Link href={"/products/delete/" + product.id}>
+                <Link href={"/admin/products/delete/" + product.id}>
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"

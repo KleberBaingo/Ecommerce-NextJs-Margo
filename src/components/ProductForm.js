@@ -67,7 +67,7 @@ export default function ProductForm({
       autoClose: 1500,
       hideProgressBar: true,
     })
-    setTimeout(() => push('/products'), 1500)
+    setTimeout(() => push('/admin/products'), 1500)
   }
 
   async function uploadImages(ev) {

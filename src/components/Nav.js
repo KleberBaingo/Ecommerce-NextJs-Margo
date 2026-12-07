@@ -10,7 +10,7 @@ export default function Nav() {
 
   return (
     <aside className="text-white p-4 pr-0">
-      <Link href={"/"} className="flex gap-1 mb-4 mr-4">
+      <Link href={"/admin"} className="flex gap-1 mb-4 mr-4">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
@@ -30,7 +30,7 @@ export default function Nav() {
       </Link>
 
       <nav className="flex flex-col gap-2">
-        <Link href={"/"} className={pathname === "/" ? activeLink : inactiveLink}>
+        <Link href={"/admin"} className={pathname === "/admin" ? activeLink : inactiveLink}>
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
@@ -49,8 +49,8 @@ export default function Nav() {
         </Link>
 
         <Link
-          href={"/products"}
-          className={pathname.includes("/products") ? activeLink : inactiveLink}
+          href={"/admin/products"}
+          className={pathname.includes("/admin/products") ? activeLink : inactiveLink}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -70,8 +70,8 @@ export default function Nav() {
         </Link>
 
         <Link
-          href={"/categories"}
-          className={pathname.includes("/categories") ? activeLink : inactiveLink}
+          href={"/admin/categories"}
+          className={pathname.includes("/admin/categories") ? activeLink : inactiveLink}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -90,7 +90,7 @@ export default function Nav() {
           Categorias
         </Link>
 
-        <Link href={"/orders"} className={pathname.includes("/orders") ? activeLink : inactiveLink}>
+        <Link href={"/admin/orders"} className={pathname.includes("/admin/orders") ? activeLink : inactiveLink}>
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
@@ -109,8 +109,8 @@ export default function Nav() {
         </Link>
 
         <Link
-          href={"/settings"}
-          className={pathname.includes("/settings") ? activeLink : inactiveLink}
+          href={"/admin/settings"}
+          className={pathname.includes("/admin/settings") ? activeLink : inactiveLink}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

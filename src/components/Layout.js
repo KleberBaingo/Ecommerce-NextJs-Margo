@@ -7,12 +7,12 @@ export default function Layout({ children }) {
   const { query } = useRouter();
 
   if (status === "loading") {
-    return <div className="bg-blue-900 w-screen h-screen" />;
+    return <div className="admin bg-blue-900 w-screen h-screen" />;
   }
 
   if (!session) {
     return (
-      <div className="bg-blue-900 w-screen h-screen flex items-center">
+      <div className="admin bg-blue-900 w-screen h-screen flex items-center">
         <div className="text-center w-full">
           {query.error === "AccessDenied" && (
             <p className="text-white mb-4">
@@ -28,7 +28,7 @@ export default function Layout({ children }) {
   }
 
   return (
-    <div className="bg-violet-800 min-h-screen flex">
+    <div className="admin bg-violet-800 min-h-screen flex">
       <Nav />
       <div className="bg-white flex-grow mt-2 mr-2 mb-2 rounded-lg p-4">{children}</div>
     </div>

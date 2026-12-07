@@ -6,54 +6,127 @@ img {
   max-height: 100%;
 }
 
-input,
-textarea,
-select {
+/* ---------- Painel (/admin) ---------- */
+
+.admin input,
+.admin textarea,
+.admin select {
   @apply border border-violet-900 rounded-md px-1 w-full;
   @apply mb-2;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
+.admin input[type='checkbox'] {
+  @apply w-auto mb-0;
+}
+
+.admin input:focus,
+.admin textarea:focus,
+.admin select:focus {
   @apply border-blue-900;
 }
 
-h1 {
+.admin h1 {
   @apply text-violet-900 mb-2 text-xl;
 }
 
-label {
+.admin label {
   @apply text-violet-900;
 }
 
-.btn-primary {
-  @apply bg-violet-900 text-white px-4 py-1 rounded-md;
+.admin .btn-primary {
+  @apply bg-violet-900 text-white px-4 py-1 rounded-md disabled:opacity-60;
 }
-table.basic {
+
+.admin table.basic {
   @apply w-full;
 }
-table.basic thead tr td {
+
+.admin table.basic thead tr td {
   @apply bg-violet-200;
 }
 
-table.basic tr td {
+.admin table.basic tr td {
   @apply border border-gray-200 p-1;
 }
 
-table.basic a,
-.btn-category {
+.admin table.basic a,
+.admin .btn-category {
   @apply bg-violet-900 text-white text-sm py-1 px-2 rounded-md inline-flex gap-1 mr-3;
 }
 
-.btn-default,
-.btn-red {
+.admin .btn-default,
+.admin .btn-red {
   @apply text-white text-sm py-1 px-4 rounded-md;
 }
 
-.btn-red {
+.admin .btn-red {
   @apply bg-red-800 text-white;
 }
-.btn-default {
+
+.admin .btn-default {
   @apply bg-gray-500;
+}
+
+/* ---------- Loja ---------- */
+
+.loja {
+  --cobertura: #fff6f8;
+  --glace: #f6d6de;
+  --morango: #b4234f;
+  --morango-escuro: #8f1a3e;
+  --cacau: #3a2117;
+  --cacau-suave: #7a5a4c;
+  --pistache: #dfe8c9;
+  background: var(--cobertura);
+  color: var(--cacau);
+  font-family: 'Figtree Variable', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.loja .fonte-marca {
+  font-family: 'Shrikhand', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+.loja :focus-visible {
+  outline: 3px solid var(--morango);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.loja .campo {
+  @apply w-full rounded-xl px-3 py-2.5 text-base;
+  background: #fff;
+  border: 1.5px solid var(--glace);
+  color: var(--cacau);
+}
+
+.loja .campo:focus {
+  outline: none;
+  border-color: var(--morango);
+}
+
+.loja .botao {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold transition-colors disabled:opacity-60;
+  background: var(--morango);
+  color: #fff;
+}
+
+.loja .botao:hover {
+  background: var(--morango-escuro);
+}
+
+.loja .botao-claro {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold;
+  background: #fff;
+  color: var(--morango);
+  border: 1.5px solid var(--glace);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loja * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

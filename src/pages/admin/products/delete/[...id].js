@@ -17,7 +17,7 @@ export default function deleteProduct() {
   const [price, setPrice] = useState('')
 
   function goBack() {
-    router.push('/products')
+    router.push('/admin/products')
   }
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export default function deleteProduct() {
     try {
       await adminFetch(`/api/admin/products?id=${id}`, { method: 'DELETE' })
       toast.success('Produto deletado com sucesso!', { autoClose: 1500, hideProgressBar: true })
-      setTimeout(() => push('/products'), 1500)
+      setTimeout(() => push('/admin/products'), 1500)
     } catch (error) {
       console.error('Erro ao deletar produto:', error)
       toast.error('Não foi possível deletar: ' + error.message)

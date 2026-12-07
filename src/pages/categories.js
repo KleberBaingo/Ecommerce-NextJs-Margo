@@ -1,7 +1,7 @@
 import Layout from '@/components/Layout'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import React, { Component } from 'react'
+import { adminFetch } from '@/lib/adminClient'
 import Swal from 'sweetalert2'
 import withReactContent from 'sweetalert2-react-content'
 
@@ -28,67 +28,36 @@ export default function Categories() {
     }
   }
 
+  function resetForm() {
+    setEditedCategory(null)
+    setName('')
+    setParentCategory('')
+    setProperties([])
+  }
+
   async function saveCategory(ev) {
     ev.preventDefault()
-
-    if (editedCategory) {
-      //atualizar categoria existente
-      const { data, error } = await supabase
-        .from('categorias')
-        .update({
-          name,
-          parentCategory,
-          properties: properties.map((p) => ({
-            name: p.name,
-            values: p.values.split(','),
-          })),
-        })
-        .eq('id', editedCategory.id)
-      setEditedCategory(null)
-      setName('')
-      setParentCategory('')
-      setProperties([])
-
-      if (error) {
-        console.error('Erro ao atualizar categoria:', error)
-        throw error
-      } else {
-        getCategories()
-        setCategories(categories)
-      }
-    } else {
-      //criar nova categoria
-      const { data, error } = await supabase.from('categorias').insert({
-        name,
-        parentCategory,
-        properties: properties.map((p) => ({
-          name: p.name,
-          values: p.values.split(','),
-        })),
+    try {
+      await adminFetch('/api/admin/categories', {
+        method: editedCategory ? 'PUT' : 'POST',
+        body: { id: editedCategory?.id, name, parentCategory, properties },
       })
-      setName('')
-      setParentCategory('')
-
-      setProperties([])
-      if (error) {
-        console.error('Erro ao criar categoria:', error)
-        throw error
-      } else {
-        console.log('Categoria criado com sucesso!')
-        getCategories()
-        setCategories(categories)
-      }
+      resetForm()
+      getCategories()
+    } catch (error) {
+      console.error('Erro ao salvar categoria:', error)
+      MySwal.fire({ icon: 'error', title: 'Não foi possível salvar', text: error.message })
     }
   }
 
   function editCategory(category) {
     setEditedCategory(category)
     setName(category.name)
-    setParentCategory(category.parentCategory)
+    setParentCategory(category.parentCategory || '')
     setProperties(
-      category.properties.map(({ name, values }) => ({
+      (category.properties || []).map(({ name, values }) => ({
         name,
-        values: values.join(','),
+        values: (values || []).join(','),
       }))
     )
   }
@@ -103,15 +72,12 @@ export default function Categories() {
       reverseButtons: true,
     }).then(async (result) => {
       if (result.isConfirmed) {
-        const { data, error } = await supabase.from('categorias').delete().eq('id', ev.id) // usa a instância supabase para inserir um novo produto
-
-        if (error) {
-          // throw error;
+        try {
+          await adminFetch(`/api/admin/categories?id=${ev.id}`, { method: 'DELETE' })
+          setCategories((current) => current.filter((category) => category.id !== ev.id))
+        } catch (error) {
           console.error('Erro ao deletar categoria:', error)
-        } else {
-          console.log('categoria deletada com sucesso!')
-          const updatedCategories = categories.filter((category) => category.id !== ev.id)
-          setCategories(updatedCategories)
+          MySwal.fire({ icon: 'error', title: 'Não foi possível deletar', text: error.message })
         }
       }
     })
@@ -163,7 +129,7 @@ export default function Categories() {
             value={name}
           />
           <select onChange={(ev) => setParentCategory(ev.target.value)} value={parentCategory}>
-            <option>sem categoria pai</option>
+            <option value="">sem categoria pai</option>
             {categories.length > 0 &&
               categories.map((category) => (
                 <option key={category.id} value={category.id}>
@@ -180,7 +146,7 @@ export default function Categories() {
           </button>
           {properties.length > 0 &&
             properties.map((property, index) => (
-              <div key={property.id} className="flex gap-1 mb-2">
+              <div key={index} className="flex gap-1 mb-2">
                 <input
                   type="text"
                   className="mb-0"
@@ -250,13 +216,13 @@ export default function Categories() {
                         xmlns="http://www.w3.org/2000/svg"
                         fill="none"
                         viewBox="0 0 24 24"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                         stroke="currentColor"
-                        class="w-4 h-4"
+                        className="w-4 h-4"
                       >
                         <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                           d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
                         />
                       </svg>

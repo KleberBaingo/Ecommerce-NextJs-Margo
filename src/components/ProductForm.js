@@ -5,6 +5,7 @@ import Spinner from '@/components/Spinner'
 import { ReactSortable } from 'react-sortablejs'
 import { toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import { adminFetch } from '@/lib/adminClient'
 
 const CDNURL = `${supabaseUrl}/storage/v1/object/public/imagens/`
 
@@ -50,11 +51,12 @@ export default function ProductForm({
     const product_images = images.map(imageUrl)
     const fields = { name, description, price, product_images, category, productProperties }
 
-    const { error } = isNewProduct
-      ? await supabase.from('produtos').insert({ id, ...fields })
-      : await supabase.from('produtos').update(fields).eq('id', id)
-
-    if (error) {
+    try {
+      await adminFetch('/api/admin/products', {
+        method: isNewProduct ? 'POST' : 'PUT',
+        body: { id, ...fields },
+      })
+    } catch (error) {
       console.error('Erro ao salvar produto:', error)
       toast.error('Não foi possível salvar o produto: ' + error.message)
       setIsSaving(false)
@@ -75,16 +77,36 @@ export default function ProductForm({
 
     setIsUploading(true)
     for (const file of files) {
-      const { error } = await supabase.storage
-        .from('imagens')
-        .upload(id + '/' + file.name, file, { upsert: true })
-      if (error) {
+      try {
+        // O servidor gera um link de envio de uso único para esta foto
+        const { path, token } = await adminFetch('/api/admin/images', {
+          method: 'POST',
+          body: { productId: id, fileName: file.name },
+        })
+        const { error } = await supabase.storage
+          .from('imagens')
+          .uploadToSignedUrl(path, token, file, { contentType: file.type })
+        if (error) throw error
+      } catch (error) {
         console.error(error)
         toast.error(`Erro ao enviar ${file.name}: ${error.message}`)
       }
     }
     await getImages()
     setIsUploading(false)
+  }
+
+  async function removeImage(image) {
+    if (!confirm('Remover esta foto?')) return
+    try {
+      await adminFetch(
+        `/api/admin/images?productId=${id}&name=${encodeURIComponent(image.name)}`,
+        { method: 'DELETE' }
+      )
+      setImages((current) => current.filter((i) => i.name !== image.name))
+    } catch (error) {
+      toast.error('Erro ao remover a foto: ' + error.message)
+    }
   }
 
   async function getCategories() {
@@ -98,16 +120,14 @@ export default function ProductForm({
   }
 
   async function getImages() {
-    const { data, error } = await supabase.storage.from('imagens').list(id + '/')
-
-    if (error || !data) {
+    let files
+    try {
+      files = await adminFetch(`/api/admin/images?productId=${id}`)
+    } catch (error) {
       console.error(error)
-      toast.error('Erro ao carregar as fotos')
+      toast.error('Erro ao carregar as fotos: ' + error.message)
       return
     }
-
-    // Ignora arquivos internos do Supabase (ex.: .emptyFolderPlaceholder)
-    const files = data.filter((f) => !f.name.startsWith('.'))
 
     // Mantém a ordem salva no produto; fotos novas vão para o final.
     setImages((current) => {
@@ -186,8 +206,16 @@ export default function ProductForm({
               setList={setImages}
             >
               {images.map((image) => (
-                <div key={image.name} className="inline-block h-24 pr-2">
+                <div key={image.name} className="relative inline-block h-24 pr-2">
                   <img src={imageUrl(image)} alt="" className="h-24 rounded-lg" />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(image)}
+                    title="Remover foto"
+                    className="absolute top-1 right-3 bg-white/90 text-red-600 rounded-full w-6 h-6 text-sm leading-6"
+                  >
+                    ×
+                  </button>
                 </div>
               ))}
             </ReactSortable>

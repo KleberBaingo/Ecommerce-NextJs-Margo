@@ -70,63 +70,83 @@ img {
 /* ---------- Loja ---------- */
 
 .loja {
-  --cobertura: #fff6f8;
-  --glace: #f6d6de;
+  --fundo: #faf7f7;
+  --topo: #f9e3e6;
+  --rosa: #f8d4d9;
+  --rosa-forte: #ee8f9b;
   --morango: #b4234f;
-  --morango-escuro: #8f1a3e;
-  --cacau: #3a2117;
-  --cacau-suave: #7a5a4c;
-  --pistache: #dfe8c9;
-  background: var(--cobertura);
+  --cacau: #4a2a1f;
+  --cacau-suave: #85695e;
+  --linha: #efe6e6;
+  background: var(--fundo);
   color: var(--cacau);
   font-family: 'Figtree Variable', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .loja .fonte-marca {
   font-family: 'Shrikhand', Georgia, serif;
   font-weight: 400;
-  letter-spacing: 0.005em;
+}
+
+/* Títulos de seção em caixa alta espaçada, como no app de referência */
+.loja .titulo-secao {
+  @apply text-[1.05rem] font-semibold uppercase;
+  letter-spacing: 0.14em;
 }
 
 .loja :focus-visible {
   outline: 3px solid var(--morango);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 8px;
+}
+
+.loja .cartao {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 6px 18px -8px rgba(74, 42, 31, 0.22);
 }
 
 .loja .campo {
-  @apply w-full rounded-xl px-3 py-2.5 text-base;
+  @apply w-full rounded-xl px-3 py-3 text-base;
   background: #fff;
-  border: 1.5px solid var(--glace);
+  border: 1.5px solid var(--linha);
   color: var(--cacau);
 }
 
 .loja .campo:focus {
   outline: none;
-  border-color: var(--morango);
+  border-color: var(--rosa-forte);
 }
 
 .loja .botao {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold transition-colors disabled:opacity-60;
-  background: var(--morango);
+  @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-lg font-medium transition-colors disabled:opacity-60;
+  background: var(--cacau);
   color: #fff;
 }
 
-.loja .botao:hover {
-  background: var(--morango-escuro);
+.loja .botao-rosa {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-lg transition-colors;
+  background: var(--rosa);
+  color: var(--cacau);
 }
 
-.loja .botao-claro {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold;
-  background: #fff;
-  color: var(--morango);
-  border: 1.5px solid var(--glace);
+.loja .botao-rosa:active {
+  background: var(--rosa-forte);
+}
+
+.loja .sem-barra {
+  scrollbar-width: none;
+}
+.loja .sem-barra::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .loja * {
     animation: none !important;
     transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

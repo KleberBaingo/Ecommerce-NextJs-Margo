@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import LojaLayout from "@/components/loja/LojaLayout";
+import AppShell from "@/components/loja/AppShell";
+import { SeloStatus } from "@/components/loja/status";
 import { carregarConfig, carregarPedido, configPublica } from "@/lib/loja";
 import { formatarData, formatarPreco } from "@/lib/entrega";
+import { salvarPedido } from "@/lib/clienteLocal";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,13 +15,12 @@ export async function getServerSideProps({ params, res }) {
   const dados = await carregarPedido(params.id, config);
   if (!dados) return { notFound: true };
   const qr = dados.pix
-    ? await QRCode.toDataURL(dados.pix, { margin: 1, width: 560, color: { dark: "#3a2117", light: "#ffffff" } })
+    ? await QRCode.toDataURL(dados.pix, { margin: 1, width: 560, color: { dark: "#4a2a1f", light: "#ffffff" } })
     : null;
   return { props: { config: configPublica(config), ...dados, qr } };
 }
 
-const STATUS = {
-  aguardando_pagamento: null,
+const MENSAGEM = {
   pago: "Pagamento confirmado. Seu pedido está garantido.",
   entregue: "Pedido entregue. Bom apetite!",
   cancelado: "Este pedido foi cancelado. Fale com a gente pelo WhatsApp se tiver dúvidas.",
@@ -28,6 +29,10 @@ const STATUS = {
 export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
   const [copiado, setCopiado] = useState(false);
   const aguardando = pedido.status === "aguardando_pagamento";
+  const primeiroNome = pedido.cliente_nome.split(" ")[0];
+
+  // Garante que o pedido aparece em "Pedidos" neste celular
+  useEffect(() => salvarPedido(pedido.id), [pedido.id]);
 
   async function copiar() {
     try {
@@ -40,56 +45,46 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
   }
 
   return (
-    <LojaLayout config={config} titulo={`Pedido #${pedido.codigo}`}>
-      <section className="pt-10">
-        <p className="font-medium" style={{ color: "var(--cacau-suave)" }}>
-          Pedido #{pedido.codigo}, para {formatarData(pedido.data_entrega)}
-        </p>
-        <h1 className="fonte-marca mt-1 text-4xl leading-tight">
-          {aguardando ? `Falta só o Pix, ${pedido.cliente_nome.split(" ")[0]}` : `Obrigado, ${pedido.cliente_nome.split(" ")[0]}!`}
-        </h1>
-        {!aguardando && (
-          <p className="mt-4 rounded-2xl px-4 py-3 font-medium" style={{ background: "var(--pistache)" }}>
-            {STATUS[pedido.status]}
-          </p>
-        )}
+    <AppShell config={config} titulo={`Pedido #${pedido.codigo}`} barraTopo={{ titulo: `Pedido #${pedido.codigo}`, voltar: "/pedidos" }}>
+      <section className="px-5 pt-6">
+        <div className="flex items-center justify-between gap-3">
+          <p style={{ color: "var(--cacau-suave)" }}>Entrega {formatarData(pedido.data_entrega)}</p>
+          <SeloStatus status={pedido.status} />
+        </div>
+        <h2 className="mt-2 text-[1.7rem] font-semibold leading-tight">
+          {aguardando ? `Falta só o Pix, ${primeiroNome}` : `Obrigado, ${primeiroNome}!`}
+        </h2>
+        {!aguardando && <p className="mt-2 text-lg">{MENSAGEM[pedido.status]}</p>}
       </section>
 
       {aguardando && (
-        <ol className="mt-8 space-y-8">
-          <li>
-            <h2 className="text-lg font-bold">1. Pague {formatarPreco(pedido.total)} no Pix</h2>
+        <ol className="mt-6 space-y-5 px-4">
+          <li className="cartao p-5">
+            <h3 className="text-lg font-semibold">1. Pague {formatarPreco(pedido.total)} no Pix</h3>
             {pix ? (
-              <div className="mt-4 rounded-3xl bg-white p-5" style={{ border: "1.5px solid var(--glace)" }}>
-                <img
-                  src={qr}
-                  alt={`QR Code Pix de ${formatarPreco(pedido.total)}`}
-                  className="mx-auto aspect-square w-full max-w-[280px]"
-                />
-                <p className="mt-4 text-center text-sm" style={{ color: "var(--cacau-suave)" }}>
-                  Abra o app do banco e escaneie o código, ou use o Pix copia e cola:
+              <>
+                <img src={qr} alt={`QR Code Pix de ${formatarPreco(pedido.total)}`} className="mx-auto mt-4 aspect-square w-full max-w-[260px]" />
+                <p className="mt-4 text-center" style={{ color: "var(--cacau-suave)" }}>
+                  Escaneie no app do banco ou use o copia e cola:
                 </p>
-                <p
-                  className="mt-3 break-all rounded-xl px-3 py-2 font-mono text-xs"
-                  style={{ background: "var(--cobertura)" }}
-                >
+                <p className="mt-3 break-all rounded-xl px-3 py-2 font-mono text-xs" style={{ background: "var(--fundo)" }}>
                   {pix}
                 </p>
-                <button type="button" onClick={copiar} className="botao mt-3 w-full">
+                <button type="button" onClick={copiar} className="botao-rosa mt-3 w-full">
                   {copiado ? "Código copiado" : "Copiar código Pix"}
                 </button>
-              </div>
+              </>
             ) : (
-              <p className="mt-3">
-                O Pix ainda não foi configurado pela loja. Combine o pagamento pelo WhatsApp.
-              </p>
+              <p className="mt-2">O Pix ainda não foi configurado pela loja. Combine o pagamento pelo WhatsApp.</p>
             )}
           </li>
-          <li>
-            <h2 className="text-lg font-bold">2. Envie o comprovante</h2>
-            <p className="mt-1">Seu pedido é confirmado quando recebermos o comprovante.</p>
+          <li className="cartao p-5">
+            <h3 className="text-lg font-semibold">2. Envie o comprovante</h3>
+            <p className="mt-1" style={{ color: "var(--cacau-suave)" }}>
+              Seu pedido é confirmado quando recebermos o comprovante.
+            </p>
             {whatsapp ? (
-              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="botao mt-4 w-full py-4 text-lg">
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="botao mt-4 w-full">
                 Enviar comprovante no WhatsApp
               </a>
             ) : (
@@ -101,9 +96,9 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
         </ol>
       )}
 
-      <section className="mt-12">
-        <h2 className="text-lg font-bold">Resumo</h2>
-        <ul className="mt-3 space-y-2">
+      <section className="mt-8 px-5">
+        <h3 className="titulo-secao text-base">Resumo do pedido</h3>
+        <ul className="mt-3 space-y-2 text-lg">
           {pedido.itens.map((i) => (
             <li key={i.id} className="flex justify-between gap-4">
               <span>
@@ -113,14 +108,11 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex justify-between border-t pt-3 text-lg font-bold" style={{ borderColor: "var(--cacau)" }}>
+        <div className="mt-3 flex justify-between border-t pt-3 text-xl font-semibold" style={{ borderColor: "var(--linha)" }}>
           <span>Total</span>
           <span>{formatarPreco(pedido.total)}</span>
         </div>
-        <p className="mt-6 text-sm" style={{ color: "var(--cacau-suave)" }}>
-          Guarde este link para acompanhar o pedido.
-        </p>
       </section>
-    </LojaLayout>
+    </AppShell>
   );
 }

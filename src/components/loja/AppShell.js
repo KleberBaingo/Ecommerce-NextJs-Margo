@@ -1,0 +1,117 @@
+import Head from "next/head";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useCarrinho } from "./Carrinho";
+import { IconeCasa, IconeConversa, IconePedidos, IconeSacola, IconeVoltar } from "./Icones";
+import { linkWhatsapp } from "@/lib/whatsapp";
+
+// Estrutura de "app" da loja: barra superior opcional, barra de abas embaixo e botão da sacola
+export default function AppShell({
+  config,
+  titulo,
+  children,
+  barraTopo, // { titulo, voltar: href, acao: <elemento> }
+  abas = true,
+  sacolaFlutuante = true,
+  rodape, // conteúdo fixo acima da barra de abas (ex.: resumo da sacola)
+}) {
+  const nome = config?.nome_loja || "Margo Bolos";
+  const { pathname } = useRouter();
+  const { quantidade, carregado } = useCarrinho();
+  const zap = linkWhatsapp(config?.whatsapp, `Olá! Vim pelo site da ${nome}.`);
+  const mostrarSacola = sacolaFlutuante && carregado && quantidade > 0;
+
+  return (
+    <div className="loja min-h-screen">
+      <Head>
+        <title>{titulo ? `${titulo} | ${nome}` : nome}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#f9e3e6" />
+      </Head>
+
+      {barraTopo && (
+        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur" style={{ borderBottom: "1px solid var(--linha)" }}>
+          <div className="mx-auto grid h-16 max-w-xl grid-cols-[3rem_1fr_auto] items-center px-3">
+            {barraTopo.voltar ? (
+              <Link
+                href={barraTopo.voltar}
+                className="grid h-11 w-11 place-items-center rounded-full"
+                style={{ background: "var(--fundo)" }}
+                aria-label="Voltar"
+              >
+                <IconeVoltar className="h-6 w-6" />
+              </Link>
+            ) : (
+              <span />
+            )}
+            <h1 className="text-center text-xl font-semibold">{barraTopo.titulo}</h1>
+            <div className="min-w-[3rem] text-right">{barraTopo.acao}</div>
+          </div>
+        </header>
+      )}
+
+      <main className={`mx-auto max-w-xl ${abas ? "pb-28" : "pb-10"} ${rodape ? "pb-72" : ""}`}>{children}</main>
+
+      {mostrarSacola && (
+        <Link
+          href="/carrinho"
+          className="fixed z-30 grid h-16 w-16 place-items-center rounded-full text-white shadow-lg"
+          style={{ background: "var(--rosa-forte)", right: "max(1rem, calc(50% - 18rem + 1rem))", bottom: abas ? "6.25rem" : "1.5rem" }}
+          aria-label={`Abrir sacola, ${quantidade} ${quantidade === 1 ? "item" : "itens"}`}
+        >
+          <IconeSacola className="h-8 w-8" />
+          <span
+            className="absolute left-1.5 top-2 grid h-6 min-w-6 place-items-center rounded-full px-1 text-xs font-bold"
+            style={{ background: "var(--cacau)" }}
+          >
+            {quantidade}
+          </span>
+        </Link>
+      )}
+
+      {rodape && (
+        <div
+          className="fixed inset-x-0 z-20 bg-white"
+          style={{ bottom: abas ? "4.75rem" : 0, boxShadow: "0 -8px 24px -12px rgba(74,42,31,.25)" }}
+        >
+          <div className="mx-auto max-w-xl px-5 pb-4 pt-4">{rodape}</div>
+        </div>
+      )}
+
+      {abas && (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-20 bg-white"
+          style={{ borderTop: "1px solid var(--linha)", paddingBottom: "env(safe-area-inset-bottom)" }}
+          aria-label="Navegação"
+        >
+          <div className="mx-auto grid h-[4.75rem] max-w-xl grid-cols-3">
+            <Aba href="/" ativo={pathname === "/"} rotulo="Início" Icone={IconeCasa} />
+            <Aba href="/pedidos" ativo={pathname.startsWith("/pedido")} rotulo="Pedidos" Icone={IconePedidos} />
+            {zap ? (
+              <a href={zap} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center gap-1 text-[0.95rem]" style={{ color: "var(--cacau-suave)" }}>
+                <IconeConversa className="h-7 w-7" />
+                Contato
+              </a>
+            ) : (
+              <span />
+            )}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+function Aba({ href, ativo, rotulo, Icone }) {
+  return (
+    <Link
+      href={href}
+      aria-current={ativo ? "page" : undefined}
+      className="flex flex-col items-center justify-center gap-1 text-[0.95rem]"
+      style={{ color: ativo ? "var(--cacau)" : "var(--cacau-suave)", fontWeight: ativo ? 600 : 400 }}
+    >
+      <Icone className="h-7 w-7" cheio={ativo} />
+      {rotulo}
+    </Link>
+  );
+}

@@ -8,7 +8,7 @@ export default function FotoProduto({ produto, className = "", tamanho = "text-3
   return (
     <div
       className={`fonte-marca grid place-items-center ${tamanho} ${className}`}
-      style={{ background: "var(--glace)", color: "var(--morango)" }}
+      style={{ background: "var(--rosa)", color: "var(--morango)" }}
       aria-hidden="true"
     >
       {nome.trim()[0] || "M"}

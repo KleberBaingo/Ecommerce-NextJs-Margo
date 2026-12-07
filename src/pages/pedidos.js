@@ -1,0 +1,63 @@
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import AppShell from "@/components/loja/AppShell";
+import { SeloStatus } from "@/components/loja/status";
+import { carregarConfig, configPublica } from "@/lib/loja";
+import { formatarData, formatarPreco } from "@/lib/entrega";
+import { lerPedidos } from "@/lib/clienteLocal";
+
+export async function getServerSideProps() {
+  return { props: { config: configPublica(await carregarConfig()) } };
+}
+
+export default function MeusPedidos({ config }) {
+  const [pedidos, setPedidos] = useState(null);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    const ids = lerPedidos();
+    if (!ids.length) return setPedidos([]);
+    fetch(`/api/pedidos?ids=${ids.join(",")}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(setPedidos)
+      .catch(() => setErro("Não foi possível carregar seus pedidos. Puxe a tela para atualizar."));
+  }, []);
+
+  return (
+    <AppShell config={config} titulo="Pedidos" barraTopo={{ titulo: "Pedidos" }}>
+      <section className="px-4 pt-6">
+        {erro && <p className="px-1">{erro}</p>}
+        {!pedidos && !erro && <p className="px-1" style={{ color: "var(--cacau-suave)" }}>Carregando...</p>}
+        {pedidos?.length === 0 && (
+          <div className="px-2 py-16 text-center">
+            <p className="text-2xl font-semibold">Nenhum pedido por aqui</p>
+            <p className="mt-2" style={{ color: "var(--cacau-suave)" }}>
+              Os pedidos feitos neste celular aparecem nesta tela.
+            </p>
+            <Link href="/" className="botao mt-8 w-full">
+              Ver cardápio
+            </Link>
+          </div>
+        )}
+        <ul className="space-y-4">
+          {pedidos?.map((p) => (
+            <li key={p.id}>
+              <Link href={`/pedido/${p.id}`} className="cartao block p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-lg font-semibold">Pedido #{p.codigo}</p>
+                  <SeloStatus status={p.status} />
+                </div>
+                <p className="mt-1" style={{ color: "var(--cacau-suave)" }}>
+                  Entrega {formatarData(p.data_entrega)}
+                </p>
+                <p className="mt-2 text-lg">
+                  {p.quantidade} {p.quantidade === 1 ? "item" : "itens"}, {formatarPreco(p.total)}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </AppShell>
+  );
+}

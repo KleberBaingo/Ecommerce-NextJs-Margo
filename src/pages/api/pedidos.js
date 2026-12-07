@@ -7,9 +7,37 @@ import { proximaEntrega } from "@/lib/entrega";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const texto = (v, max) => String(v ?? "").trim().slice(0, max);
 
+// Lista resumida dos pedidos cujos ids o cliente guardou no celular
+async function listar(req, res) {
+  const ids = String(req.query.ids || "")
+    .split(",")
+    .filter((id) => UUID.test(id))
+    .slice(0, 30);
+  if (!ids.length) return res.status(200).json([]);
+  const { data, error } = await supabaseAdmin
+    .from("pedidos")
+    .select("id, codigo, status, total, data_entrega, created_at, itens")
+    .in("id", ids)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.status(200).json(
+    data.map((p) => ({ ...p, quantidade: p.itens.reduce((s, i) => s + i.quantidade, 0), itens: undefined }))
+  );
+}
+
 export default async function handler(req, res) {
+  if (req.method === "GET") {
+    if (!supabaseAdmin) return res.status(500).json({ error: "Servidor sem configuração do banco." });
+    try {
+      return await listar(req, res);
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: "Não foi possível carregar os pedidos." });
+    }
+  }
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ error: "Método não permitido." });
   }
   if (!supabaseAdmin) return res.status(500).json({ error: "Servidor sem configuração do banco." });

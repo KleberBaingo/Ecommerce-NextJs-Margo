@@ -7,6 +7,7 @@ module.exports = {
   ],
   theme: {
     extend: {
+      minWidth: { 5: '1.25rem', 6: '1.5rem', 7: '1.75rem' },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic':

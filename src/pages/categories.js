@@ -1,6 +1,6 @@
 import Layout from '@/components/Layout'
 import { useEffect, useState } from 'react'
-import { supabase } from './api/supabase'
+import { supabase } from '@/lib/supabase'
 import React, { Component } from 'react'
 import Swal from 'sweetalert2'
 import withReactContent from 'sweetalert2-react-content'

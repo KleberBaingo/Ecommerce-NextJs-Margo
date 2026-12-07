@@ -1,15 +1,26 @@
-import { useSession, signIn, signOut } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
+import { useRouter } from "next/router";
 import Nav from "./Nav";
 
 export default function Layout({ children }) {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
+  const { query } = useRouter();
+
+  if (status === "loading") {
+    return <div className="bg-blue-900 w-screen h-screen" />;
+  }
 
   if (!session) {
     return (
-      <div className={"bg-blue-900 w-screen h-screen flex items-center"}>
+      <div className="bg-blue-900 w-screen h-screen flex items-center">
         <div className="text-center w-full">
+          {query.error === "AccessDenied" && (
+            <p className="text-white mb-4">
+              Essa conta não tem acesso ao painel. Entre com um e-mail de administrador.
+            </p>
+          )}
           <button onClick={() => signIn("google")} className="bg-white p-2 rounded-lg">
-            Login with Google
+            Entrar com Google
           </button>
         </div>
       </div>

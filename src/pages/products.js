@@ -1,5 +1,5 @@
 import Layout from "@/components/Layout";
-import { supabase } from "./api/supabase";
+import { supabase } from '@/lib/supabase';
 import Link from "next/link";
 import { useEffect, useState, useRouter } from "react";
 

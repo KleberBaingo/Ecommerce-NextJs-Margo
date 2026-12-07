@@ -1,6 +1,6 @@
 import Layout from '@/components/Layout'
 import { useEffect, useState } from 'react'
-import { supabase } from '../../api/supabase'
+import { supabase } from '@/lib/supabase'
 import { useRouter, useParams } from 'next/router'
 
 import { ToastContainer, toast } from 'react-toastify'

@@ -172,6 +172,11 @@ export default function MinhaConta({ config, admin }) {
                     <span className="block text-sm" style={{ color: "var(--cacau-suave)" }}>
                       {formatarData(p.data_entrega)}, {formatarPreco(p.total)}
                     </span>
+                    {p.codigo_entrega && (
+                      <span className="mt-1 block text-sm font-semibold">
+                        Código de entrega: <span className="font-mono tracking-widest">{p.codigo_entrega}</span>
+                      </span>
+                    )}
                   </span>
                   <SeloStatus status={p.status} />
                 </Link>

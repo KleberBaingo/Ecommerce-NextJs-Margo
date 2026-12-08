@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Layout from "@/components/Layout";
+import Link from "next/link";
 import { adminFetch } from "@/lib/adminClient";
 import { formatarData, formatarPreco } from "@/lib/entrega";
 import { linkWhatsapp } from "@/lib/whatsapp";
 
 const STATUS = {
   aguardando_pagamento: { rotulo: "Aguardando pagamento", cor: "bg-amber-100 text-amber-900" },
-  pago: { rotulo: "Pago", cor: "bg-green-100 text-green-900" },
-  entregue: { rotulo: "Entregue", cor: "bg-violet-100 text-violet-900" },
+  pagamento_informado: { rotulo: "Cliente diz que pagou", cor: "bg-sky-100 text-sky-900" },
+  pago: { rotulo: "Pagamento confirmado", cor: "bg-green-100 text-green-900" },
+  entregue: { rotulo: "Concluído", cor: "bg-violet-100 text-violet-900" },
   cancelado: { rotulo: "Cancelado", cor: "bg-gray-200 text-gray-600 line-through" },
 };
 
@@ -54,8 +56,9 @@ export default function Orders() {
     return {
       producao: Object.entries(producao).sort((a, b) => b[1] - a[1]),
       total: ativos.reduce((s, p) => s + Number(p.total), 0),
-      recebido: ativos.filter((p) => p.status !== "aguardando_pagamento").reduce((s, p) => s + Number(p.total), 0),
+      recebido: ativos.filter((p) => ["pago", "entregue"].includes(p.status)).reduce((s, p) => s + Number(p.total), 0),
       aguardando: ativos.filter((p) => p.status === "aguardando_pagamento").length,
+      informados: ativos.filter((p) => p.status === "pagamento_informado").length,
     };
   }, [ativos]);
 
@@ -91,7 +94,7 @@ export default function Orders() {
       {pedidos.length > 0 && (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Caixa titulo="Pedidos" valor={ativos.length} detalhe={`${resumo.aguardando} aguardando pagamento`} />
+            <Caixa titulo="Pedidos" valor={ativos.length} detalhe={`${resumo.aguardando} aguardando, ${resumo.informados} para conferir o Pix`} />
             <Caixa titulo="Total vendido" valor={formatarPreco(resumo.total)} />
             <Caixa titulo="Já pago" valor={formatarPreco(resumo.recebido)} />
           </div>
@@ -141,6 +144,7 @@ export default function Orders() {
                       </div>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[p.status].cor}`}>
                         {STATUS[p.status].rotulo}
+                        {p.status === "cancelado" && p.cancelado_por === "cliente" ? " pelo cliente" : ""}
                       </span>
                     </div>
                     <ul className="mt-2 text-sm">
@@ -154,15 +158,26 @@ export default function Orders() {
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold">{formatarPreco(p.total)}</span>
                       <div className="flex flex-wrap gap-2">
-                        {p.status === "aguardando_pagamento" && (
+                        {(p.status === "aguardando_pagamento" || p.status === "pagamento_informado") && (
                           <button className="btn-primary text-sm" disabled={salvando === p.id} onClick={() => mudarStatus(p, "pago")}>
                             Confirmar pagamento
                           </button>
                         )}
                         {p.status === "pago" && (
-                          <button className="btn-primary text-sm" disabled={salvando === p.id} onClick={() => mudarStatus(p, "entregue")}>
-                            Marcar como entregue
-                          </button>
+                          <>
+                            <Link href="/admin/entregas" className="btn-primary text-sm">
+                              Entregar com código
+                            </Link>
+                            <button
+                              className="text-sm text-violet-900 underline"
+                              disabled={salvando === p.id}
+                              onClick={() =>
+                                confirm(`Concluir o pedido #${p.codigo} sem o código do cliente?`) && mudarStatus(p, "entregue")
+                              }
+                            >
+                              Concluir sem código
+                            </button>
+                          </>
                         )}
                         {p.status !== "cancelado" && p.status !== "entregue" && (
                           <button className="btn-default" disabled={salvando === p.id} onClick={() => mudarStatus(p, "cancelado")}>

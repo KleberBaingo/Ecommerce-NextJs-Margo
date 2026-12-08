@@ -53,6 +53,11 @@ export default function MeusPedidos({ config }) {
                 <p className="mt-2 text-lg">
                   {p.quantidade} {p.quantidade === 1 ? "item" : "itens"}, {formatarPreco(p.total)}
                 </p>
+                {p.codigo_entrega && (
+                  <p className="mt-3 inline-block rounded-xl px-3 py-1.5 font-semibold" style={{ background: "var(--fundo)" }}>
+                    Código de entrega: <span className="font-mono tracking-widest">{p.codigo_entrega}</span>
+                  </p>
+                )}
               </Link>
             </li>
           ))}

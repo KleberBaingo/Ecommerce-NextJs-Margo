@@ -39,8 +39,9 @@ export default function ProductForm({
     if (!isNewProduct) getImages()
   }, [])
 
+  // Fotos do Storage têm só "name"; fotos de outro endereço (ex.: fotos de teste) guardam a "url" inteira
   function imageUrl(image) {
-    return CDNURL + id + '/' + image.name
+    return image.url || CDNURL + id + '/' + image.name
   }
 
   async function saveProduct(ev) {
@@ -98,6 +99,11 @@ export default function ProductForm({
 
   async function removeImage(image) {
     if (!confirm('Remover esta foto?')) return
+    if (image.url) {
+      // Foto de fora do Storage: só sai da lista (vale ao salvar o produto)
+      setImages((current) => current.filter((i) => i.name !== image.name))
+      return
+    }
     try {
       await adminFetch(
         `/api/admin/images?productId=${id}&name=${encodeURIComponent(image.name)}`,
@@ -129,8 +135,16 @@ export default function ProductForm({
       return
     }
 
+    // Fotos salvas no produto que não estão no Storage continuam na lista
+    const prefixo = CDNURL + id + '/'
+    const externas = (existingProductImages || [])
+      .filter((url) => !url.startsWith(prefixo))
+      .map((url) => ({ name: url, url }))
+
     // Mantém a ordem salva no produto; fotos novas vão para o final.
     setImages((current) => {
+      const atuaisExternas = current.length ? current.filter((i) => i.url) : externas
+      files = [...files, ...atuaisExternas]
       const order = current.length ? current.map(imageUrl) : existingProductImages || []
       const position = (f) => {
         const i = order.indexOf(imageUrl(f))

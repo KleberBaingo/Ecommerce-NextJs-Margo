@@ -16,13 +16,19 @@ async function listar(req, res) {
   if (!ids.length) return res.status(200).json([]);
   const { data, error } = await supabaseAdmin
     .from("pedidos")
-    .select("id, codigo, status, total, data_entrega, created_at, itens")
+    .select("id, codigo, status, total, data_entrega, created_at, itens, codigo_entrega")
     .in("id", ids)
     .order("created_at", { ascending: false });
   if (error) throw error;
   res.setHeader("Cache-Control", "private, no-store");
   return res.status(200).json(
-    data.map((p) => ({ ...p, quantidade: p.itens.reduce((s, i) => s + i.quantidade, 0), itens: undefined }))
+    data.map((p) => ({
+      ...p,
+      quantidade: p.itens.reduce((s, i) => s + i.quantidade, 0),
+      itens: undefined,
+      // o código só aparece enquanto o pedido espera a entrega
+      codigo_entrega: p.status === "pago" ? p.codigo_entrega : null,
+    }))
   );
 }
 

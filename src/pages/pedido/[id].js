@@ -71,15 +71,15 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
   const titulo = {
     aguardando_pagamento: `Falta só o Pix, ${primeiroNome}`,
     pagamento_informado: `Recebemos seu aviso, ${primeiroNome}`,
-    pago: `Obrigado, ${primeiroNome}!`,
+    pago: "Pagamento confirmado",
     entregue: `Obrigado, ${primeiroNome}!`,
     cancelado: "Pedido cancelado",
   }[status];
 
   const mensagem = {
     pagamento_informado: "Assim que a Margo conferir o Pix, seu pedido fica garantido. Se ainda não mandou o comprovante, envie pelo WhatsApp.",
-    pago: "Pagamento confirmado. Seu pedido está garantido.",
-    entregue: "Pedido entregue. Bom apetite!",
+    pago: "Seu pedido está garantido. Na entrega, mostre o código abaixo para receber.",
+    entregue: "Pedido entregue e concluído. Bom apetite!",
     cancelado:
       pedido.cancelado_por === "cliente"
         ? "Você cancelou este pedido. Ele fica aqui no histórico, mas não será entregue."
@@ -139,6 +139,18 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
             )}
           </li>
         </ol>
+      )}
+
+      {status === "pago" && pedido.codigo_entrega && (
+        <section className="mt-6 px-4">
+          <div className="rounded-[1.6rem] p-6 text-center text-white" style={{ background: "var(--cacau)" }}>
+            <p className="text-lg">Código de entrega</p>
+            <p className="mt-2 font-mono text-6xl font-bold tracking-[0.3em]" aria-label={`Código ${pedido.codigo_entrega.split("").join(" ")}`}>
+              {pedido.codigo_entrega}
+            </p>
+            <p className="mt-3 opacity-80">Mostre para quem entregar seu pedido.</p>
+          </div>
+        </section>
       )}
 
       {status === "pagamento_informado" && whatsapp && (

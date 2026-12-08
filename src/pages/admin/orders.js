@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Layout from "@/components/Layout";
+import Link from "next/link";
 import { adminFetch } from "@/lib/adminClient";
 import { formatarData, formatarPreco } from "@/lib/entrega";
 import { linkWhatsapp } from "@/lib/whatsapp";
@@ -7,8 +8,8 @@ import { linkWhatsapp } from "@/lib/whatsapp";
 const STATUS = {
   aguardando_pagamento: { rotulo: "Aguardando pagamento", cor: "bg-amber-100 text-amber-900" },
   pagamento_informado: { rotulo: "Cliente diz que pagou", cor: "bg-sky-100 text-sky-900" },
-  pago: { rotulo: "Pago", cor: "bg-green-100 text-green-900" },
-  entregue: { rotulo: "Entregue", cor: "bg-violet-100 text-violet-900" },
+  pago: { rotulo: "Pagamento confirmado", cor: "bg-green-100 text-green-900" },
+  entregue: { rotulo: "Concluído", cor: "bg-violet-100 text-violet-900" },
   cancelado: { rotulo: "Cancelado", cor: "bg-gray-200 text-gray-600 line-through" },
 };
 
@@ -163,9 +164,20 @@ export default function Orders() {
                           </button>
                         )}
                         {p.status === "pago" && (
-                          <button className="btn-primary text-sm" disabled={salvando === p.id} onClick={() => mudarStatus(p, "entregue")}>
-                            Marcar como entregue
-                          </button>
+                          <>
+                            <Link href="/admin/entregas" className="btn-primary text-sm">
+                              Entregar com código
+                            </Link>
+                            <button
+                              className="text-sm text-violet-900 underline"
+                              disabled={salvando === p.id}
+                              onClick={() =>
+                                confirm(`Concluir o pedido #${p.codigo} sem o código do cliente?`) && mudarStatus(p, "entregue")
+                              }
+                            >
+                              Concluir sem código
+                            </button>
+                          </>
                         )}
                         {p.status !== "cancelado" && p.status !== "entregue" && (
                           <button className="btn-default" disabled={salvando === p.id} onClick={() => mudarStatus(p, "cancelado")}>

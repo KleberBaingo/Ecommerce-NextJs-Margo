@@ -1,5 +1,10 @@
 import { adminRoute, isUuid } from "@/lib/adminApi";
 import { proximaEntrega } from "@/lib/entrega";
+import { garantirCodigoEntrega } from "@/lib/codigoEntrega";
+
+// O código de entrega não vai para a lista do painel: quem entrega precisa recebê-lo do cliente
+const COLUNAS =
+  "id, codigo, cliente_nome, cliente_telefone, cliente_setor, observacao, itens, total, status, data_entrega, created_at, updated_at, pagamento_informado_em, pago_em, entregue_em, cancelado_em, cancelado_por";
 
 const STATUS = ["aguardando_pagamento", "pagamento_informado", "pago", "entregue", "cancelado"];
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -23,7 +28,7 @@ export default adminRoute({
     if (data) {
       const { data: rows, error } = await db
         .from("pedidos")
-        .select("*")
+        .select(COLUNAS)
         .eq("data_entrega", data)
         .order("codigo", { ascending: true });
       if (error) throw error;
@@ -38,18 +43,25 @@ export default adminRoute({
     if (!isUuid(id) || !STATUS.includes(status)) {
       return res.status(400).json({ error: "Dados inválidos." });
     }
-    const { data, error } = await db
+    const agora = new Date().toISOString();
+    const campos = { status, updated_at: agora };
+    if (status === "cancelado") Object.assign(campos, { cancelado_em: agora, cancelado_por: "loja" });
+    else Object.assign(campos, { cancelado_em: null, cancelado_por: null });
+    if (status === "pago") campos.pago_em = agora;
+    if (status === "entregue") campos.entregue_em = agora;
+
+    const { data: atual, error: erroAtual } = await db
       .from("pedidos")
-      .update({
-        status,
-        updated_at: new Date().toISOString(),
-        ...(status === "cancelado"
-          ? { cancelado_em: new Date().toISOString(), cancelado_por: "loja" }
-          : { cancelado_em: null, cancelado_por: null }),
-      })
+      .update(campos)
       .eq("id", id)
-      .select("*")
+      .select("id, codigo_entrega")
       .single();
+    if (erroAtual) throw erroAtual;
+
+    // Pagamento confirmado: o cliente passa a ver o código de entrega
+    if (status === "pago") await garantirCodigoEntrega(db, atual);
+
+    const { data, error } = await db.from("pedidos").select(COLUNAS).eq("id", id).single();
     if (error) throw error;
     return res.status(200).json(data);
   },

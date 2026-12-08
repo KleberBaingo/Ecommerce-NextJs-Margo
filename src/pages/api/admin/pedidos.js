@@ -1,7 +1,7 @@
 import { adminRoute, isUuid } from "@/lib/adminApi";
 import { proximaEntrega } from "@/lib/entrega";
 
-const STATUS = ["aguardando_pagamento", "pago", "entregue", "cancelado"];
+const STATUS = ["aguardando_pagamento", "pagamento_informado", "pago", "entregue", "cancelado"];
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 export default adminRoute({
@@ -40,7 +40,13 @@ export default adminRoute({
     }
     const { data, error } = await db
       .from("pedidos")
-      .update({ status, updated_at: new Date().toISOString() })
+      .update({
+        status,
+        updated_at: new Date().toISOString(),
+        ...(status === "cancelado"
+          ? { cancelado_em: new Date().toISOString(), cancelado_por: "loja" }
+          : { cancelado_em: null, cancelado_por: null }),
+      })
       .eq("id", id)
       .select("*")
       .single();

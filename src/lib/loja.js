@@ -44,7 +44,7 @@ export async function carregarPedido(id, config) {
   if (!supabaseAdmin) return null;
   const { data: pedido } = await supabaseAdmin
     .from("pedidos")
-    .select("id, codigo, cliente_nome, itens, total, status, data_entrega, created_at")
+    .select("id, codigo, cliente_nome, itens, total, status, data_entrega, created_at, cancelado_por")
     .eq("id", id)
     .maybeSingle();
   if (!pedido) return null;

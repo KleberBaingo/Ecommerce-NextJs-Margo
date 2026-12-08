@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import QRCode from "qrcode";
 import AppShell from "@/components/loja/AppShell";
 import { SeloStatus } from "@/components/loja/status";
@@ -14,22 +15,22 @@ export async function getServerSideProps({ params, res }) {
   const config = await carregarConfig();
   const dados = await carregarPedido(params.id, config);
   if (!dados) return { notFound: true };
-  const qr = dados.pix
-    ? await QRCode.toDataURL(dados.pix, { margin: 1, width: 560, color: { dark: "#4a2a1f", light: "#ffffff" } })
+  // O Pix só é gerado enquanto o pedido espera pagamento
+  const aguardando = dados.pedido.status === "aguardando_pagamento";
+  const pix = aguardando ? dados.pix : null;
+  const qr = pix
+    ? await QRCode.toDataURL(pix, { margin: 1, width: 560, color: { dark: "#4a2a1f", light: "#ffffff" } })
     : null;
-  return { props: { config: configPublica(config), ...dados, qr } };
+  return { props: { config: configPublica(config), pedido: dados.pedido, whatsapp: dados.whatsapp, pix, qr } };
 }
 
-const MENSAGEM = {
-  pago: "Pagamento confirmado. Seu pedido está garantido.",
-  entregue: "Pedido entregue. Bom apetite!",
-  cancelado: "Este pedido foi cancelado. Fale com a gente pelo WhatsApp se tiver dúvidas.",
-};
-
 export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
+  const router = useRouter();
   const [copiado, setCopiado] = useState(false);
-  const aguardando = pedido.status === "aguardando_pagamento";
+  const [enviando, setEnviando] = useState(null);
+  const [erro, setErro] = useState("");
   const primeiroNome = pedido.cliente_nome.split(" ")[0];
+  const status = pedido.status;
 
   // Garante que o pedido aparece em "Pedidos" neste celular
   useEffect(() => salvarPedido(pedido.id), [pedido.id]);
@@ -44,20 +45,65 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
     }
   }
 
+  async function agir(acao) {
+    const pergunta =
+      acao === "cancelar"
+        ? `Cancelar o pedido #${pedido.codigo}? Ele continua no seu histórico, mas não será entregue.`
+        : "Confirma que já fez o Pix? A Margo vai conferir o pagamento.";
+    if (!confirm(pergunta)) return;
+    setErro("");
+    setEnviando(acao);
+    try {
+      const r = await fetch(`/api/pedidos/${pedido.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acao }),
+      });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(json.error || "Não foi possível atualizar o pedido.");
+      await router.replace(router.asPath, undefined, { scroll: false });
+    } catch (e) {
+      setErro(e.message);
+    }
+    setEnviando(null);
+  }
+
+  const titulo = {
+    aguardando_pagamento: `Falta só o Pix, ${primeiroNome}`,
+    pagamento_informado: `Recebemos seu aviso, ${primeiroNome}`,
+    pago: `Obrigado, ${primeiroNome}!`,
+    entregue: `Obrigado, ${primeiroNome}!`,
+    cancelado: "Pedido cancelado",
+  }[status];
+
+  const mensagem = {
+    pagamento_informado: "Assim que a Margo conferir o Pix, seu pedido fica garantido. Se ainda não mandou o comprovante, envie pelo WhatsApp.",
+    pago: "Pagamento confirmado. Seu pedido está garantido.",
+    entregue: "Pedido entregue. Bom apetite!",
+    cancelado:
+      pedido.cancelado_por === "cliente"
+        ? "Você cancelou este pedido. Ele fica aqui no histórico, mas não será entregue."
+        : "Este pedido foi cancelado pela loja. Fale com a gente pelo WhatsApp se tiver dúvidas.",
+  }[status];
+
   return (
     <AppShell config={config} titulo={`Pedido #${pedido.codigo}`} barraTopo={{ titulo: `Pedido #${pedido.codigo}`, voltar: "/pedidos" }}>
       <section className="px-5 pt-6">
         <div className="flex items-center justify-between gap-3">
           <p style={{ color: "var(--cacau-suave)" }}>Entrega {formatarData(pedido.data_entrega)}</p>
-          <SeloStatus status={pedido.status} />
+          <SeloStatus status={status} />
         </div>
-        <h2 className="mt-2 text-[1.7rem] font-semibold leading-tight">
-          {aguardando ? `Falta só o Pix, ${primeiroNome}` : `Obrigado, ${primeiroNome}!`}
-        </h2>
-        {!aguardando && <p className="mt-2 text-lg">{MENSAGEM[pedido.status]}</p>}
+        <h2 className="mt-2 text-[1.7rem] font-semibold leading-tight">{titulo}</h2>
+        {mensagem && <p className="mt-2 text-lg">{mensagem}</p>}
       </section>
 
-      {aguardando && (
+      {erro && (
+        <p role="alert" className="mx-4 mt-4 rounded-xl px-4 py-3 font-medium text-white" style={{ background: "var(--morango)" }}>
+          {erro}
+        </p>
+      )}
+
+      {status === "aguardando_pagamento" && (
         <ol className="mt-6 space-y-5 px-4">
           <li className="cartao p-5">
             <h3 className="text-lg font-semibold">1. Pague {formatarPreco(pedido.total)} no Pix</h3>
@@ -79,26 +125,33 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
             )}
           </li>
           <li className="cartao p-5">
-            <h3 className="text-lg font-semibold">2. Envie o comprovante</h3>
+            <h3 className="text-lg font-semibold">2. Avise que pagou</h3>
             <p className="mt-1" style={{ color: "var(--cacau-suave)" }}>
-              Seu pedido é confirmado quando recebermos o comprovante.
+              Depois do Pix, toque no botão e mande o comprovante pelo WhatsApp.
             </p>
-            {whatsapp ? (
-              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="botao mt-4 w-full">
+            <button type="button" className="botao mt-4 w-full" disabled={!!enviando} onClick={() => agir("informar_pagamento")}>
+              {enviando === "informar_pagamento" ? "Avisando..." : "Já paguei o Pix"}
+            </button>
+            {whatsapp && (
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="botao-rosa mt-3 w-full">
                 Enviar comprovante no WhatsApp
               </a>
-            ) : (
-              <p className="mt-3 text-sm" style={{ color: "var(--cacau-suave)" }}>
-                O WhatsApp da loja ainda não foi cadastrado.
-              </p>
             )}
           </li>
         </ol>
       )}
 
+      {status === "pagamento_informado" && whatsapp && (
+        <section className="mt-6 px-4">
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="botao w-full">
+            Enviar comprovante no WhatsApp
+          </a>
+        </section>
+      )}
+
       <section className="mt-8 px-5">
         <h3 className="titulo-secao text-base">Resumo do pedido</h3>
-        <ul className="mt-3 space-y-2 text-lg">
+        <ul className={`mt-3 space-y-2 text-lg ${status === "cancelado" ? "line-through opacity-60" : ""}`}>
           {pedido.itens.map((i) => (
             <li key={i.id} className="flex justify-between gap-4">
               <span>
@@ -113,6 +166,25 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
           <span>{formatarPreco(pedido.total)}</span>
         </div>
       </section>
+
+      {status === "aguardando_pagamento" && (
+        <section className="px-5 pt-10 text-center">
+          <button
+            type="button"
+            className="text-base font-semibold underline"
+            style={{ color: "var(--morango)" }}
+            disabled={!!enviando}
+            onClick={() => agir("cancelar")}
+          >
+            {enviando === "cancelar" ? "Cancelando..." : "Cancelar pedido"}
+          </button>
+        </section>
+      )}
+      {status === "pagamento_informado" && (
+        <p className="px-5 pt-10 text-center text-sm" style={{ color: "var(--cacau-suave)" }}>
+          Precisa cancelar? Como o pagamento já foi informado, fale com a Margo pelo WhatsApp.
+        </p>
+      )}
     </AppShell>
   );
 }

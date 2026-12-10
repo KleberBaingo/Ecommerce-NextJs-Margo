@@ -9,7 +9,8 @@ import { authOptions, isAdminEmail } from "@/pages/api/auth/[...nextauth]";
 import { carregarConfig, configPublica } from "@/lib/loja";
 import { DIAS, formatarData, formatarLimite, formatarPreco } from "@/lib/entrega";
 import { linkWhatsapp } from "@/lib/whatsapp";
-import { lerCliente, lerPedidos, salvarCliente } from "@/lib/clienteLocal";
+import { apagarDadosLocais, lerCliente, lerPedidos, salvarCliente } from "@/lib/clienteLocal";
+import { signOut } from "next-auth/react";
 
 export async function getServerSideProps({ req, res }) {
   res.setHeader("Cache-Control", "private, no-store");
@@ -52,6 +53,18 @@ export default function MinhaConta({ config, admin }) {
   }
 
   const campo = (k) => ({ value: dados[k], onChange: (e) => setDados({ ...dados, [k]: e.target.value }) });
+
+  async function sair() {
+    const texto =
+      "Sair deste celular? Seus dados, a sacola e a lista de pedidos somem daqui. " +
+      "Os pedidos continuam valendo, e você pode abrir cada um pelo link do WhatsApp.";
+    if (!confirm(texto)) return;
+    apagarDadosLocais();
+    carrinho.limpar();
+    // Se for administrador logado, encerra também a sessão do painel
+    if (admin) await signOut({ callbackUrl: "/" });
+    else window.location.href = "/";
+  }
   const emAberto = (pedidos || []).filter((p) => p.status === "aguardando_pagamento");
   const recentes = (pedidos || []).slice(0, 3);
 
@@ -202,6 +215,20 @@ export default function MinhaConta({ config, admin }) {
           </a>
         )}
       </section>
+
+      {/* Sair: o cliente não tem senha; sair apaga o que está guardado neste celular */}
+      {(dados.nome || (pedidos && pedidos.length > 0) || admin) && (
+        <section className="px-4 pt-10">
+          <button
+            type="button"
+            onClick={sair}
+            className="w-full rounded-2xl bg-white px-5 py-3 text-lg font-semibold"
+            style={{ border: "1.5px solid var(--linha)", color: "var(--morango)" }}
+          >
+            Sair
+          </button>
+        </section>
+      )}
 
       {/* Botão do painel: só existe na página para administradores */}
       {admin && (

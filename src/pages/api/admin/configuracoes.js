@@ -8,6 +8,21 @@ const texto = (v, max) => {
 };
 
 export default adminRoute({
+  // Abrir ou fechar a loja com um toque (sem mexer nas outras configurações)
+  async PATCH(req, res, db) {
+    if (typeof req.body?.loja_aberta !== "boolean") {
+      return res.status(400).json({ error: "Informe se a loja está aberta ou fechada." });
+    }
+    const { data, error } = await db
+      .from("configuracoes")
+      .update({ loja_aberta: req.body.loja_aberta, updated_at: new Date().toISOString() })
+      .eq("id", 1)
+      .select("*")
+      .single();
+    if (error) throw error;
+    return res.status(200).json(data);
+  },
+
   async GET(req, res, db) {
     const { data, error } = await db.from("configuracoes").select("*").eq("id", 1).single();
     if (error) throw error;

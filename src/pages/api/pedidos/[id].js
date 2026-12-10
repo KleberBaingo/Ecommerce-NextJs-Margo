@@ -28,15 +28,14 @@ export default async function handler(req, res) {
       .update({ ...acao(), updated_at: new Date().toISOString() })
       .eq("id", id)
       .eq("status", "aguardando_pagamento")
-      .select("id, status")
-      .maybeSingle();
+      .select("id, status");
     if (error) throw error;
-    if (!data) {
+    if (!data[0]) {
       return res.status(409).json({
         error: "Este pedido não pode mais ser alterado por aqui. Fale com a loja pelo WhatsApp.",
       });
     }
-    return res.status(200).json(data);
+    return res.status(200).json(data[0]);
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Não foi possível atualizar o pedido. Tente de novo." });

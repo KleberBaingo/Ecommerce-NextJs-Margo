@@ -24,10 +24,3 @@ export const lerPedidos = () => {
   return Array.isArray(lista) ? lista : [];
 };
 export const salvarPedido = (id) => gravar(PEDIDOS, [id, ...lerPedidos().filter((x) => x !== id)].slice(0, 30));
-
-// "Sair" no celular do cliente: apaga dados, histórico e sacola guardados aqui
-export function apagarDadosLocais() {
-  try {
-    [CLIENTE, PEDIDOS, "margo-carrinho"].forEach((k) => window.localStorage.removeItem(k));
-  } catch {}
-}

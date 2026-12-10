@@ -5,11 +5,16 @@ function productFields(body) {
   if (price !== null && (!Number.isFinite(price) || price < 0)) {
     throw new Error("Preço inválido.");
   }
+  const custo = body.custo === "" || body.custo == null ? null : Number(body.custo);
+  if (custo !== null && (!Number.isFinite(custo) || custo < 0)) {
+    throw new Error("Custo inválido.");
+  }
   if (!body.name || !String(body.name).trim()) throw new Error("O produto precisa de um nome.");
   return {
     name: String(body.name).trim(),
     description: body.description || "",
     price,
+    custo,
     product_images: Array.isArray(body.product_images) ? body.product_images : [],
     category: body.category || null,
     productProperties: body.productProperties || {},

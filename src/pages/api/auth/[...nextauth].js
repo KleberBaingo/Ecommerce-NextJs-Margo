@@ -19,17 +19,17 @@ export const authOptions = {
     }),
   ],
   pages: {
-    // Quem não é admin volta para a tela de login com uma mensagem
     error: "/admin",
   },
   callbacks: {
-    // Só deixa entrar quem está na lista de administradores
+    // Qualquer conta Google pode entrar (clientes). O painel continua liberado
+    // só para os e-mails de ADMIN_EMAILS: isso é checado em cada página e rota do painel.
     async signIn({ user }) {
-      return isAdminEmail(user?.email);
+      return !!user?.email;
     },
-    // Se a lista mudar, sessões antigas de quem saiu da lista deixam de valer
     async session({ session }) {
-      return isAdminEmail(session?.user?.email) ? session : {};
+      if (session?.user) session.user.isAdmin = isAdminEmail(session.user.email);
+      return session;
     },
   },
 };

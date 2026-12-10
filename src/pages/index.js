@@ -85,9 +85,12 @@ export default function Loja({ config, entrega, produtos, categorias }) {
           Olá{cliente ? ", " : "!"}
           {cliente && <strong>{cliente}</strong>}
         </p>
-        <p className="fonte-marca mt-0.5 text-2xl" style={{ color: "var(--morango)" }}>
-          {config.nome_loja}
-        </p>
+        <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="fonte-marca text-2xl" style={{ color: "var(--morango)" }}>
+            {config.nome_loja}
+          </p>
+          <StatusLoja aberta={podePedir} />
+        </div>
 
         <div className="mt-5 flex items-center gap-3">
           <IconeLocal className="h-8 w-8 shrink-0" />
@@ -96,7 +99,9 @@ export default function Loja({ config, entrega, produtos, categorias }) {
               {config.empresa || "Entrega semanal"}
             </p>
             <p className="leading-snug" style={{ color: "var(--cacau-suave)" }}>
-              {podePedir ? `Pedidos até ${formatarLimite(config)}` : "Pedidos pausados no momento"}
+              {podePedir
+                ? `Pedidos até ${formatarLimite(config)}`
+                : "Não estamos recebendo pedidos esta semana. Você ainda pode ver o cardápio."}
             </p>
           </div>
           {podePedir && (
@@ -189,6 +194,18 @@ export default function Loja({ config, entrega, produtos, categorias }) {
         />
       )}
     </AppShell>
+  );
+}
+
+function StatusLoja({ aberta }) {
+  return (
+    <span
+      className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold"
+      style={aberta ? { background: "#d9f0dc", color: "#1d5a2a" } : { background: "#fff", color: "var(--morango)" }}
+    >
+      <span className="h-2.5 w-2.5 rounded-full" style={{ background: aberta ? "#2f8a45" : "var(--morango)" }} aria-hidden="true" />
+      {aberta ? "Aberta para pedidos" : "Fechada esta semana"}
+    </span>
   );
 }
 

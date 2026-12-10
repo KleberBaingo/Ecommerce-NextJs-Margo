@@ -6,12 +6,16 @@ import Layout from "@/components/Layout";
 import { adminFetch } from "@/lib/adminClient";
 import { formatarData, formatarLimite, proximaEntrega } from "@/lib/entrega";
 import { ITENS_ADMIN } from "@/components/adminNav";
+import Notificacoes from "@/components/admin/Notificacoes";
+import Lembrete from "@/components/admin/Lembrete";
 
 const DESCRICAO = {
   "/admin/orders": "Confirmar pagamentos e ver a lista de produção",
   "/admin/entregas": "Digitar o código do cliente e concluir",
   "/admin/products": "Bolos, preços e fotos",
   "/admin/financeiro": "Vendas, custo e lucro da semana, mês e ano",
+  "/admin/estoque": "O que foi produzido para a sexta",
+  "/admin/etiquetas": "Etiquetas dos pedidos para imprimir",
   "/admin/categories": "Organizar o cardápio",
   "/admin/settings": "Pix, WhatsApp, prazo e aviso da loja",
 };
@@ -26,6 +30,7 @@ export default function Home() {
       <h1 className="!mb-0 !text-3xl font-semibold !text-[#4a2a1f]">Olá, {session?.user?.name?.split(" ")[0]}</h1>
 
       <InterruptorLoja />
+      <Notificacoes />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {atalhos.map(({ href, rotulo, Icone }) => (
@@ -51,6 +56,8 @@ export default function Home() {
           <ChevronRight className="h-5 w-5 shrink-0 text-[#85695e]" />
         </Link>
       </div>
+
+      <LembreteComConfig />
 
       <button
         type="button"
@@ -124,4 +131,12 @@ function InterruptorLoja() {
       </button>
     </section>
   );
+}
+
+function LembreteComConfig() {
+  const [config, setConfig] = useState(null);
+  useEffect(() => {
+    adminFetch("/api/admin/configuracoes").then(setConfig).catch(() => {});
+  }, []);
+  return <Lembrete config={config} />;
 }

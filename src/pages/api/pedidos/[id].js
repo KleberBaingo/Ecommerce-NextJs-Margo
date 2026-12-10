@@ -1,5 +1,7 @@
 // Ações do cliente no próprio pedido. O id (UUID) só é conhecido por quem fez o pedido.
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { notificarAdmins } from "@/lib/notificacoes";
+import { formatarPreco } from "@/lib/entrega";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,14 +30,20 @@ export default async function handler(req, res) {
       .update({ ...acao(), updated_at: new Date().toISOString() })
       .eq("id", id)
       .eq("status", "aguardando_pagamento")
-      .select("id, status");
+      .select("id, status, codigo, cliente_nome, total");
     if (error) throw error;
     if (!data[0]) {
       return res.status(409).json({
         error: "Este pedido não pode mais ser alterado por aqui. Fale com a loja pelo WhatsApp.",
       });
     }
-    return res.status(200).json(data[0]);
+    const p = data[0];
+    await notificarAdmins(
+      p.status === "pagamento_informado"
+        ? { titulo: `Pix informado: pedido #${p.codigo}`, corpo: `${p.cliente_nome} diz que pagou ${formatarPreco(p.total)}. Confira e confirme.`, url: "/admin/orders" }
+        : { titulo: `Pedido #${p.codigo} cancelado`, corpo: `${p.cliente_nome} cancelou o pedido de ${formatarPreco(p.total)}.`, url: "/admin/orders" }
+    );
+    return res.status(200).json({ id: p.id, status: p.status });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Não foi possível atualizar o pedido. Tente de novo." });

@@ -46,6 +46,7 @@ export default adminRoute({
       dia_entrega: dia(b.dia_entrega),
       dia_limite: dia(b.dia_limite),
       hora_limite: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.hora_limite || "") ? b.hora_limite : null,
+      estoque_ate: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.estoque_ate || "") ? b.estoque_ate : "07:00",
       loja_aberta: b.loja_aberta !== false,
       aviso: texto(b.aviso, 300),
       updated_at: new Date().toISOString(),

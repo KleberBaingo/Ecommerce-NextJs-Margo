@@ -27,7 +27,8 @@
     "sortablejs": "^1.15.0",
     "sweetalert2": "^11.26.26",
     "sweetalert2-react-content": "^5.0.7",
-    "typescript": "5.0.4"
+    "typescript": "5.0.4",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "autoprefixer": "^10.7.1",

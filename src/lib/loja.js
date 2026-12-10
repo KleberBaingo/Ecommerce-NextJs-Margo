@@ -21,6 +21,7 @@ export function configPublica(config) {
     dia_limite: config.dia_limite ?? 4,
     hora_limite: config.hora_limite || "18:00",
     loja_aberta: config.loja_aberta !== false,
+    estoque_ate: config.estoque_ate || "07:00",
     aviso: config.aviso || "",
     pix_configurado: !!(config.pix_chave && config.pix_nome && config.pix_cidade),
   };

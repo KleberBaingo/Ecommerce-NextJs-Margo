@@ -97,6 +97,8 @@ export default function Settings() {
               <input type="time" {...campo("hora_limite")} required />
             </div>
           </div>
+          <label>Pedidos do que sobrou no estoque até (no dia da entrega)</label>
+          <input type="time" {...campo("estoque_ate")} className="sm:max-w-[12rem]" />
           {entrega && (
             <p className="text-sm text-gray-600">Com essas regras, a próxima entrega é {formatarData(entrega.data)}.</p>
           )}

@@ -26,7 +26,7 @@ img {
 }
 
 .admin h1 {
-  @apply text-violet-900 mb-2 text-xl;
+  @apply text-violet-900 mb-4 text-2xl font-semibold;
 }
 
 .admin label {
@@ -149,4 +149,10 @@ img {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Marca "Margo" fora da loja (painel e login) */
+.loja-marca {
+  font-family: 'Shrikhand', Georgia, serif;
+  font-weight: 400;
 }

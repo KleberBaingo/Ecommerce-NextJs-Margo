@@ -8,18 +8,16 @@ import { CarrinhoProvider } from "@/components/loja/Carrinho";
 export default function App({ Component, pageProps: { session, ...pageProps } }) {
   const { pathname } = useRouter();
 
-  // O login só é usado no painel; a loja não precisa consultar a sessão
-  if (pathname.startsWith("/admin")) {
-    return (
-      <SessionProvider session={session}>
-        <Component {...pageProps} />
-      </SessionProvider>
-    );
-  }
-
+  // Painel e loja usam a mesma sessão (login com Google)
   return (
-    <CarrinhoProvider>
-      <Component {...pageProps} />
-    </CarrinhoProvider>
+    <SessionProvider session={session} refetchOnWindowFocus={false}>
+      {pathname.startsWith("/admin") ? (
+        <Component {...pageProps} />
+      ) : (
+        <CarrinhoProvider>
+          <Component {...pageProps} />
+        </CarrinhoProvider>
+      )}
+    </SessionProvider>
   );
 }

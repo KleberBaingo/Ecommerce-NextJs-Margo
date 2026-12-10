@@ -10,6 +10,9 @@ import { carregarConfig, configPublica } from "@/lib/loja";
 import { DIAS, formatarData, formatarLimite, formatarPreco } from "@/lib/entrega";
 import { linkWhatsapp } from "@/lib/whatsapp";
 import { lerCliente, lerPedidos, salvarCliente } from "@/lib/clienteLocal";
+import { useConta } from "@/lib/useConta";
+import BotaoGoogle from "@/components/loja/BotaoGoogle";
+import { signOut } from "next-auth/react";
 
 export async function getServerSideProps({ req, res }) {
   res.setHeader("Cache-Control", "private, no-store");
@@ -28,27 +31,48 @@ export default function MinhaConta({ config, admin }) {
   const carrinho = useCarrinho();
   const [dados, setDados] = useState({ nome: "", telefone: "", setor: "" });
   const [editando, setEditando] = useState(false);
-  const [pedidos, setPedidos] = useState(null);
+  const [pedidosLocais, setPedidosLocais] = useState(null);
+  const [erro, setErro] = useState("");
   const zap = linkWhatsapp(config.whatsapp, `Olá! Vim pelo site da ${config.nome_loja}.`);
+  const conta = useConta({ comPedidos: true });
+  const verificando = conta.carregando;
 
+  // Sem login: dados e pedidos guardados neste celular
   useEffect(() => {
+    if (verificando || conta.logado) return;
     const c = lerCliente();
     const d = { nome: c.nome || "", telefone: c.telefone || "", setor: c.setor || "" };
     setDados(d);
     setEditando(!d.nome);
 
     const ids = lerPedidos();
-    if (!ids.length) return setPedidos([]);
+    if (!ids.length) return setPedidosLocais([]);
     fetch(`/api/pedidos?ids=${ids.join(",")}`)
       .then((r) => (r.ok ? r.json() : []))
-      .then(setPedidos)
-      .catch(() => setPedidos([]));
-  }, []);
+      .then(setPedidosLocais)
+      .catch(() => setPedidosLocais([]));
+  }, [verificando, conta.logado]);
 
-  function salvar(e) {
+  // Com login: dados vêm do banco
+  useEffect(() => {
+    if (!conta.conta) return;
+    const d = { nome: conta.conta.nome, telefone: conta.conta.telefone, setor: conta.conta.setor };
+    setDados(d);
+    setEditando(!d.nome || !d.telefone);
+  }, [conta.conta]);
+
+  const pedidos = conta.logado ? conta.pedidos : pedidosLocais;
+
+  async function salvar(e) {
     e.preventDefault();
-    salvarCliente(dados);
-    setEditando(false);
+    setErro("");
+    try {
+      if (conta.logado) await conta.salvar(dados);
+      salvarCliente(dados);
+      setEditando(false);
+    } catch (err) {
+      setErro(err.message);
+    }
   }
 
   const campo = (k) => ({ value: dados[k], onChange: (e) => setDados({ ...dados, [k]: e.target.value }) });
@@ -60,17 +84,23 @@ export default function MinhaConta({ config, admin }) {
       {/* Topo com os dados do cliente */}
       <section className="rounded-b-[2.5rem] px-5 pb-7 pt-8 md:mx-4 md:mt-6 md:rounded-[2.5rem] md:px-10" style={{ background: "var(--topo)" }}>
         <div className="flex items-center gap-4">
-          <span
-            className="fonte-marca grid h-16 w-16 shrink-0 place-items-center rounded-full text-2xl text-white"
-            style={{ background: "var(--morango)" }}
-            aria-hidden="true"
-          >
-            {iniciais(dados.nome) || "M"}
-          </span>
+          {conta.usuario?.image ? (
+            <img src={conta.usuario.image} alt="" className="h-16 w-16 shrink-0 rounded-full" referrerPolicy="no-referrer" />
+          ) : (
+            <span
+              className="fonte-marca grid h-16 w-16 shrink-0 place-items-center rounded-full text-2xl text-white"
+              style={{ background: "var(--morango)" }}
+              aria-hidden="true"
+            >
+              {iniciais(dados.nome) || "M"}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-2xl font-semibold">{dados.nome ? `Olá, ${dados.nome.split(" ")[0]}` : "Minha conta"}</p>
             <p className="truncate" style={{ color: "var(--cacau-suave)" }}>
-              {[dados.telefone, dados.setor].filter(Boolean).join(", ") || "Complete seus dados para pedir mais rápido"}
+              {conta.logado
+                ? conta.usuario.email
+                : [dados.telefone, dados.setor].filter(Boolean).join(", ") || "Complete seus dados para pedir mais rápido"}
             </p>
           </div>
           {!editando && (
@@ -81,11 +111,25 @@ export default function MinhaConta({ config, admin }) {
         </div>
       </section>
 
+      {!verificando && !conta.logado && (
+        <section className="px-4 pt-6">
+          <div className="cartao p-5">
+            <p className="text-lg font-semibold">Entre para salvar seus pedidos</p>
+            <p className="mt-1" style={{ color: "var(--cacau-suave)" }}>
+              Com a conta Google, seus dados e o histórico de pedidos ficam guardados e aparecem em qualquer celular.
+            </p>
+            <BotaoGoogle className="mt-4" />
+          </div>
+        </section>
+      )}
+
       {editando && (
         <section className="px-4 pt-6">
           <form onSubmit={salvar} className="cartao space-y-3 p-5">
             <p className="text-sm" style={{ color: "var(--cacau-suave)" }}>
-              Seus dados ficam salvos neste celular e preenchem o próximo pedido.
+              {conta.logado
+                ? "Seus dados ficam salvos na sua conta e preenchem o próximo pedido."
+                : "Seus dados ficam salvos neste celular e preenchem o próximo pedido."}
             </p>
             <label className="block">
               <span className="mb-1 block">Nome</span>
@@ -99,6 +143,11 @@ export default function MinhaConta({ config, admin }) {
               <span className="mb-1 block">Setor ou andar</span>
               <input className="campo" maxLength={80} {...campo("setor")} />
             </label>
+            {erro && (
+              <p role="alert" className="rounded-xl px-4 py-3 text-white" style={{ background: "var(--morango)" }}>
+                {erro}
+              </p>
+            )}
             <button type="submit" className="botao w-full">
               Salvar dados
             </button>
@@ -202,6 +251,19 @@ export default function MinhaConta({ config, admin }) {
           </a>
         )}
       </section>
+
+      {conta.logado && (
+        <section className="px-4 pt-10">
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/mais" })}
+            className="w-full rounded-2xl bg-white px-5 py-3 text-lg font-semibold"
+            style={{ border: "1.5px solid var(--linha)", color: "var(--morango)" }}
+          >
+            Sair da conta
+          </button>
+        </section>
+      )}
 
       {/* Botão do painel: só existe na página para administradores */}
       {admin && (

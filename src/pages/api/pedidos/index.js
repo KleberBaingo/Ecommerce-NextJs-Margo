@@ -3,6 +3,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { carregarConfig } from "@/lib/loja";
 import { proximaEntrega } from "@/lib/entrega";
+import { atualizarCliente, clienteDaSessao } from "@/lib/clientes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const texto = (v, max) => String(v ?? "").trim().slice(0, max);
@@ -94,9 +95,14 @@ export default async function handler(req, res) {
     }
     const total = Math.round(itens.reduce((s, i) => s + i.preco * i.quantidade, 0) * 100) / 100;
 
+    // Cliente logado: o pedido fica na conta e os dados do formulário atualizam o cadastro
+    const cliente = await clienteDaSessao(req, res);
+    if (cliente) await atualizarCliente(cliente.id, { nome, telefone, setor });
+
     const { data: pedido, error: erroPedido } = await supabaseAdmin
       .from("pedidos")
       .insert({
+        cliente_id: cliente?.id || null,
         cliente_nome: nome,
         cliente_telefone: telefone,
         cliente_setor: setor || null,

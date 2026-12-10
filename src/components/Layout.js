@@ -1,7 +1,7 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
-import { useSession, signIn } from "next-auth/react";
+import { useSession, signIn, signOut } from "next-auth/react";
 import { useRouter } from "next/router";
 import Nav, { NavCelular } from "./Nav";
 
@@ -12,6 +12,8 @@ export default function Layout({ children }) {
     return <div className="admin min-h-screen bg-[#faf7f7]" aria-busy="true" />;
   }
   if (!session) return <TelaLogin />;
+  // Cliente logado tentando abrir o painel
+  if (!session.user?.isAdmin) return <TelaLogin contaSemAcesso={session.user?.email} />;
 
   return (
     <div className="admin min-h-screen bg-[#faf7f7] text-[#4a2a1f]">
@@ -52,10 +54,10 @@ function IconeGoogle() {
   );
 }
 
-function TelaLogin() {
+function TelaLogin({ contaSemAcesso }) {
   const { query } = useRouter();
   const [entrando, setEntrando] = useState(false);
-  const negado = query.error === "AccessDenied";
+  const negado = query.error === "AccessDenied" || !!contaSemAcesso;
   const falhou = query.error && !negado;
 
   return (
@@ -90,7 +92,8 @@ function TelaLogin() {
 
           {negado && (
             <p role="alert" className="mt-6 rounded-2xl bg-[#f9e3e6] px-4 py-3">
-              <strong>Essa conta não tem acesso.</strong> Entre com um e-mail de administrador ou peça para ser adicionado.
+              <strong>{contaSemAcesso ? `${contaSemAcesso} não tem acesso ao painel.` : "Essa conta não tem acesso."}</strong>{" "}
+              Entre com um e-mail de administrador ou peça para ser adicionado.
             </p>
           )}
           {falhou && (
@@ -101,15 +104,17 @@ function TelaLogin() {
 
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               setEntrando(true);
-              signIn("google", { callbackUrl: "/admin" });
+              // Se já estiver logado com uma conta de cliente, sai antes de trocar de conta
+              if (contaSemAcesso) await signOut({ redirect: false });
+              signIn("google", { callbackUrl: "/admin" }, { prompt: "select_account" });
             }}
             disabled={entrando}
             className="mt-8 flex w-full items-center justify-center gap-3 rounded-2xl border-[1.5px] border-[#efe6e6] bg-white px-5 py-4 text-lg font-semibold shadow-sm transition hover:border-[#e4b3ae] disabled:opacity-60"
           >
             <IconeGoogle />
-            {entrando ? "Abrindo o Google..." : "Entrar com Google"}
+            {entrando ? "Abrindo o Google..." : contaSemAcesso ? "Entrar com outra conta" : "Entrar com Google"}
           </button>
 
           <Link href="/" className="mt-8 block text-center text-[#85695e] underline-offset-4 hover:underline">

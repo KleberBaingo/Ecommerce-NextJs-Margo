@@ -8,6 +8,8 @@ import { IconeCalendario, IconeLixeira } from "@/components/loja/Icones";
 import { carregarConfig, configPublica, entregaAtual } from "@/lib/loja";
 import { formatarData, formatarLimite, formatarPreco } from "@/lib/entrega";
 import { lerCliente, salvarCliente, salvarPedido } from "@/lib/clienteLocal";
+import { useConta } from "@/lib/useConta";
+import BotaoGoogle from "@/components/loja/BotaoGoogle";
 
 export async function getServerSideProps() {
   const config = await carregarConfig();
@@ -23,11 +25,22 @@ export default function Sacola({ config, entrega }) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
 
-  // Preenche nome/telefone/setor usados no último pedido
+  const conta = useConta();
+
+  // Preenche nome/telefone/setor: da conta (se logado) ou do último pedido neste celular
   useEffect(() => {
     const c = lerCliente();
     setForm({ ...VAZIO, nome: c.nome || "", telefone: c.telefone || "", setor: c.setor || "" });
   }, []);
+  useEffect(() => {
+    if (!conta.conta) return;
+    setForm((f) => ({
+      ...f,
+      nome: conta.conta.nome || f.nome,
+      telefone: conta.conta.telefone || f.telefone,
+      setor: conta.conta.setor || f.setor,
+    }));
+  }, [conta.conta]);
 
   const campo = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
   const podePedir = config.loja_aberta && !!entrega;
@@ -188,6 +201,19 @@ export default function Sacola({ config, entrega }) {
           </div>
 
           <h2 className="titulo-secao px-1 pt-2 text-base">Seus dados</h2>
+          {!conta.carregando && !conta.logado && (
+            <div className="cartao p-4">
+              <p style={{ color: "var(--cacau-suave)" }}>
+                Entre com Google para salvar este pedido e seus dados na sua conta. Ou continue sem login.
+              </p>
+              <BotaoGoogle className="mt-3" />
+            </div>
+          )}
+          {conta.logado && (
+            <p className="px-1 text-sm" style={{ color: "var(--cacau-suave)" }}>
+              Pedido salvo na conta {conta.usuario.email}.
+            </p>
+          )}
           <label className="block">
             <span className="mb-1 block">Nome</span>
             <input className="campo" required minLength={2} maxLength={80} autoComplete="name" {...campo("nome")} />

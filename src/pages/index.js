@@ -3,6 +3,7 @@ import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
 import Quantidade from "@/components/loja/Quantidade";
 import { useCarrinho } from "@/components/loja/Carrinho";
+import { useSession } from "next-auth/react";
 import { IconeCalendario, IconeGrade, IconeLocal } from "@/components/loja/Icones";
 import { carregarCatalogo, carregarConfig, configPublica, entregaAtual } from "@/lib/loja";
 import { formatarData, formatarLimite, formatarPreco } from "@/lib/entrega";
@@ -57,12 +58,14 @@ export default function Loja({ config, entrega, produtos, categorias }) {
   const secoes = useMemo(() => montarSecoes(produtos, categorias), [produtos, categorias]);
   const podePedir = config.loja_aberta && !!entrega;
 
+  const { data: session } = useSession();
   useEffect(() => {
+    if (session?.user?.name) return setCliente(session.user.name.split(" ")[0]);
     try {
       const c = JSON.parse(window.localStorage.getItem("margo-cliente") || "{}");
       if (c.nome) setCliente(c.nome.split(" ")[0]);
     } catch {}
-  }, []);
+  }, [session]);
 
   // Mostra a barra de categorias fixa quando os atalhos com foto saem da tela
   useEffect(() => {

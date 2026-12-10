@@ -42,11 +42,12 @@ export function entregaAtual(config) {
 /** Dados do pedido para a tela de pagamento (com Pix e link do WhatsApp). */
 export async function carregarPedido(id, config) {
   if (!supabaseAdmin) return null;
-  const { data: pedido } = await supabaseAdmin
+  const { data: pedidos } = await supabaseAdmin
     .from("pedidos")
     .select("id, codigo, cliente_nome, itens, total, status, data_entrega, created_at, cancelado_por, codigo_entrega")
     .eq("id", id)
-    .maybeSingle();
+    .limit(1);
+  const pedido = pedidos?.[0];
   if (!pedido) return null;
 
   const pix = gerarPix({

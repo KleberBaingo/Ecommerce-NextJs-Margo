@@ -14,9 +14,10 @@ export async function clienteDaSessao(req, res) {
   const email = session?.user?.email?.toLowerCase();
   if (!email || !supabaseAdmin) return null;
 
-  const { data: existente, error } = await supabaseAdmin.from("clientes").select("*").eq("email", email).maybeSingle();
+  // (sem maybeSingle: esta versão do cliente do Supabase trata "0 linhas" como erro)
+  const { data: achados, error } = await supabaseAdmin.from("clientes").select("*").eq("email", email).limit(1);
   if (error) throw error;
-  if (existente) return existente;
+  if (achados[0]) return achados[0];
 
   const { data: novo, error: erroNovo } = await supabaseAdmin
     .from("clientes")

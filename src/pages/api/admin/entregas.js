@@ -50,10 +50,9 @@ export default adminRoute({
       .eq("id", id)
       .eq("codigo_entrega", codigo)
       .eq("status", "pago")
-      .select(COLUNAS)
-      .maybeSingle();
+      .select(COLUNAS);
     if (error) throw error;
-    if (!data) return res.status(409).json({ error: "Este pedido já foi concluído ou o código não confere." });
-    return res.status(200).json(data);
+    if (!data[0]) return res.status(409).json({ error: "Este pedido já foi concluído ou o código não confere." });
+    return res.status(200).json(data[0]);
   },
 });

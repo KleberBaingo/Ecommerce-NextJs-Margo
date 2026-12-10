@@ -11,9 +11,8 @@ export async function garantirCodigoEntrega(db, pedido) {
       .update({ codigo_entrega: codigo })
       .eq("id", pedido.id)
       .is("codigo_entrega", null)
-      .select("codigo_entrega")
-      .maybeSingle();
-    if (!error) return data?.codigo_entrega || codigo;
+      .select("codigo_entrega");
+    if (!error) return data?.[0]?.codigo_entrega || codigo;
     if (error.code !== "23505") throw error; // 23505 = código repetido nesta entrega
   }
   throw new Error("Não foi possível gerar o código de entrega. Tente de novo.");

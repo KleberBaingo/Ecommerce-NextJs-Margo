@@ -78,7 +78,7 @@ export default async function handler(req, res) {
 
     const { data: produtos, error } = await supabaseAdmin
       .from("produtos")
-      .select("id, name, price")
+      .select("id, name, price, custo")
       .in("id", [...quantidades.keys()]);
     if (error) throw error;
 
@@ -86,7 +86,13 @@ export default async function handler(req, res) {
     for (const p of produtos) {
       if (p.price == null) continue;
       const quantidade = quantidades.get(p.id);
-      itens.push({ id: p.id, nome: p.name, preco: Number(p.price), quantidade });
+      itens.push({
+        id: p.id,
+        nome: p.name,
+        preco: Number(p.price),
+        custo: p.custo == null ? null : Number(p.custo),
+        quantidade,
+      });
     }
     if (itens.length !== quantidades.size) {
       return res.status(409).json({

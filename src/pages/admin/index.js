@@ -11,6 +11,7 @@ const DESCRICAO = {
   "/admin/orders": "Confirmar pagamentos e ver a lista de produção",
   "/admin/entregas": "Digitar o código do cliente e concluir",
   "/admin/products": "Bolos, preços e fotos",
+  "/admin/financeiro": "Vendas, custo e lucro da semana, mês e ano",
   "/admin/categories": "Organizar o cardápio",
   "/admin/settings": "Pix, WhatsApp, prazo e aviso da loja",
 };

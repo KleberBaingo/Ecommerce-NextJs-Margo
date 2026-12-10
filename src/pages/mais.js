@@ -58,7 +58,7 @@ export default function MinhaConta({ config, admin }) {
   return (
     <AppShell config={config} titulo="Minha conta" sacolaFlutuante={false}>
       {/* Topo com os dados do cliente */}
-      <section className="rounded-b-[2.5rem] px-5 pb-7 pt-8" style={{ background: "var(--topo)" }}>
+      <section className="rounded-b-[2.5rem] px-5 pb-7 pt-8 md:mx-4 md:mt-6 md:rounded-[2.5rem] md:px-10" style={{ background: "var(--topo)" }}>
         <div className="flex items-center gap-4">
           <span
             className="fonte-marca grid h-16 w-16 shrink-0 place-items-center rounded-full text-2xl text-white"

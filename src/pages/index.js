@@ -80,7 +80,7 @@ export default function Loja({ config, entrega, produtos, categorias }) {
   return (
     <AppShell config={config}>
       {/* Topo rosado com saudação e entrega */}
-      <section className="rounded-b-[2.5rem] px-5 pb-7 pt-6" style={{ background: "var(--topo)" }}>
+      <section className="rounded-b-[2.5rem] px-5 pb-7 pt-6 md:mx-4 md:mt-6 md:rounded-[2.5rem] md:px-10 md:py-10" style={{ background: "var(--topo)" }}>
         <p className="text-xl">
           Olá{cliente ? ", " : "!"}
           {cliente && <strong>{cliente}</strong>}
@@ -128,7 +128,7 @@ export default function Loja({ config, entrega, produtos, categorias }) {
 
       {/* Barra fixa de categorias ao rolar */}
       {barraFixa && (
-        <div className="fixed inset-x-0 top-0 z-20" style={{ background: "var(--topo)" }}>
+        <div className="fixed inset-x-0 top-0 z-20 md:hidden" style={{ background: "var(--topo)" }}>
           <div className="sem-barra mx-auto flex max-w-xl gap-2 overflow-x-auto px-4 py-3">
             {secoes.map((s) => (
               <button
@@ -160,7 +160,7 @@ export default function Loja({ config, entrega, produtos, categorias }) {
       {secoes.map((s) => (
         <section key={s.id} id={`secao-${s.id}`} className="mt-8 scroll-mt-20">
           <h2 className="titulo-secao px-5">{s.nome}</h2>
-          <div className="sem-barra mt-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6">
+          <div className="sem-barra mt-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible lg:grid-cols-4">
             {s.produtos.map((p) => (
               <CartaoProduto
                 key={p.id}
@@ -205,7 +205,7 @@ function Atalho({ rotulo, onClick, children }) {
 
 function CartaoProduto({ produto, podePedir, quantidade, onAbrir, onAdicionar, onAlterar }) {
   return (
-    <article className="cartao flex w-[17rem] shrink-0 snap-start flex-col overflow-hidden">
+    <article className="cartao flex w-[17rem] shrink-0 snap-start flex-col overflow-hidden md:w-auto">
       <button type="button" onClick={onAbrir} className="block" aria-label={`Ver detalhes de ${produto.name}`}>
         <FotoProduto produto={produto} className="aspect-square w-full" tamanho="text-7xl" />
       </button>

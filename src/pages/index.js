@@ -315,28 +315,32 @@ function DetalheProduto({ produto, categoria, podePedir, maximo = 50, onFechar, 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="detalhe-titulo">
       <button type="button" className="absolute inset-0 bg-black/40" onClick={onFechar} aria-label="Fechar" tabIndex={-1} />
-      <div className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] bg-white sm:rounded-[2rem]">
-        <div className="sem-barra flex snap-x snap-mandatory overflow-x-auto">
-          {fotos.map((url, i) => (
-            <div key={i} className={`${url ? "aspect-square" : "aspect-[2/1]"} w-full shrink-0 snap-center`}>
-              <FotoProduto produto={url ? { product_images: [url] } : produto} className="h-full w-full" tamanho="text-7xl" />
-            </div>
-          ))}
+      <div className="relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] bg-white sm:rounded-[2rem] md:max-h-[85vh] md:max-w-4xl md:flex-row">
+        {/* Foto: no celular em cima e mais baixa; no computador à esquerda */}
+        <div className="relative shrink-0 md:w-1/2 md:self-center">
+          <div className="sem-barra flex snap-x snap-mandatory overflow-x-auto">
+            {fotos.map((url, i) => (
+              <div key={i} className={`${url ? "aspect-square max-h-[38vh] md:max-h-[85vh]" : "aspect-[2/1] md:aspect-square"} w-full shrink-0 snap-center`}>
+                <FotoProduto produto={url ? { product_images: [url] } : produto} className="h-full w-full" tamanho="text-7xl" />
+              </div>
+            ))}
+          </div>
+          {fotos.length > 1 && (
+            <p className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-sm shadow">{fotos.length} fotos, deslize</p>
+          )}
         </div>
         <button
           ref={fechar}
           type="button"
           onClick={onFechar}
-          className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-2xl shadow"
+          className="absolute right-4 top-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-2xl shadow"
           aria-label="Fechar"
         >
           ×
         </button>
-        {fotos.length > 1 && (
-          <p className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-sm shadow">{fotos.length} fotos, deslize</p>
-        )}
 
-        <div className="p-6">
+        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto p-6 md:pr-16 md:pt-10">
           {categoria && <p style={{ color: "var(--cacau-suave)" }}>{categoria}</p>}
           <h2 id="detalhe-titulo" className="text-2xl leading-tight tracking-wide">
             {produto.name}
@@ -356,19 +360,24 @@ function DetalheProduto({ produto, categoria, podePedir, maximo = 50, onFechar, 
             </dl>
           )}
 
+        </div>
+        {podePedir && (
+          <div className="shrink-0 px-6 pb-6 pt-4" style={{ borderTop: "1px solid var(--linha)", paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
           {podePedir && maximo < 1 && (
-            <p className="mt-6 rounded-xl px-4 py-3" style={{ background: "#fdecc8", color: "#7a4b00" }}>
+            <p className="rounded-xl px-4 py-3" style={{ background: "#fdecc8", color: "#7a4b00" }}>
               Você já colocou na sacola todas as unidades que restam.
             </p>
           )}
           {podePedir && maximo >= 1 && (
-            <div className="mt-6 flex items-center gap-3">
+            <div className="flex items-center gap-3">
               <Quantidade valor={Math.min(qtd, maximo)} onChange={(q) => setQtd(Math.min(q, maximo))} min={1} />
               <button type="button" className="botao flex-1" onClick={() => onAdicionar(Math.min(qtd, maximo))}>
                 Adicionar {formatarPreco(Math.min(qtd, maximo) * Number(produto.price))}
               </button>
             </div>
           )}
+          </div>
+        )}
         </div>
       </div>
     </div>

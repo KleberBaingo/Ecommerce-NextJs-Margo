@@ -1,0 +1,63 @@
+import { adminRoute, isUuid } from "@/lib/adminApi";
+import { entregaDaSemana } from "@/lib/entrega";
+import { disponivelNaEntrega } from "@/lib/estoque";
+
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+
+async function dataAlvo(req, db) {
+  if (DATA.test(req.query.data || req.body?.data || "")) return req.query.data || req.body.data;
+  const { data: config } = await db.from("configuracoes").select("*").eq("id", 1).single();
+  return entregaDaSemana(config);
+}
+
+export default adminRoute({
+  // Produtos com o que foi produzido, o que já foi pedido e o que sobra, para uma entrega
+  async GET(req, res, db) {
+    const data = await dataAlvo(req, db);
+    const [{ data: produtos, error }, { data: config }] = await Promise.all([
+      db.from("produtos").select("id, name, price, category").order("name"),
+      db.from("configuracoes").select("*").eq("id", 1).single(),
+    ]);
+    if (error) throw error;
+    const { produzido, vendido, disponivel } = await disponivelNaEntrega(data, db);
+    return res.status(200).json({
+      data,
+      config,
+      produtos: produtos
+        .filter((p) => p.price != null)
+        .map((p) => ({
+          id: p.id,
+          nome: p.name,
+          produzido: produzido[p.id] ?? null,
+          pedido: vendido[p.id] || 0,
+          disponivel: disponivel[p.id] ?? null,
+        })),
+    });
+  },
+
+  // Salva as quantidades produzidas (vazio = remove do estoque)
+  async PUT(req, res, db) {
+    const data = await dataAlvo(req, db);
+    const itens = Array.isArray(req.body?.itens) ? req.body.itens : [];
+    const salvar = [];
+    const remover = [];
+    for (const i of itens) {
+      if (!isUuid(i?.id)) continue;
+      if (i.quantidade === "" || i.quantidade == null) remover.push(i.id);
+      else {
+        const q = Math.floor(Number(i.quantidade));
+        if (!(q >= 0) || q > 999) return res.status(400).json({ error: "Quantidade inválida." });
+        salvar.push({ data_entrega: data, produto_id: i.id, quantidade: q, updated_at: new Date().toISOString() });
+      }
+    }
+    if (salvar.length) {
+      const { error } = await db.from("estoque_semana").upsert(salvar);
+      if (error) throw error;
+    }
+    if (remover.length) {
+      const { error } = await db.from("estoque_semana").delete().eq("data_entrega", data).in("produto_id", remover);
+      if (error) throw error;
+    }
+    return res.status(200).json({ ok: true, data });
+  },
+});

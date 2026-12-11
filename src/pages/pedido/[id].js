@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import QRCode from "qrcode";
 import AppShell from "@/components/loja/AppShell";
 import { SeloStatus } from "@/components/loja/status";
+import PedirDeNovo from "@/components/loja/PedirDeNovo";
 import { carregarConfig, carregarPedido, configPublica } from "@/lib/loja";
 import { formatarData, formatarPreco } from "@/lib/entrega";
 import { salvarPedido } from "@/lib/clienteLocal";
@@ -177,6 +178,7 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
           <span>Total</span>
           <span>{formatarPreco(pedido.total)}</span>
         </div>
+        {status !== "aguardando_pagamento" && <PedirDeNovo itens={pedido.itens} className="mt-6" />}
       </section>
 
       {status === "aguardando_pagamento" && (

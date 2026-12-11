@@ -72,3 +72,39 @@ export function formatarPreco(valor) {
     Number(valor) || 0
   );
 }
+
+// Próximo dia de entrega a partir de hoje (inclui hoje). É a sexta "desta semana".
+export function entregaDaSemana(config, agora = new Date()) {
+  const diaEntrega = config?.dia_entrega ?? 5;
+  const local = agoraEmBrasilia(agora);
+  const hoje = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()));
+  for (let i = 0; i < 7; i++) {
+    const dia = new Date(hoje.getTime() + i * 86400000);
+    if (dia.getUTCDay() === diaEntrega) return isoDia(dia);
+  }
+  return null;
+}
+
+/**
+ * Janela de "pronta entrega": depois do prazo normal e antes de `estoque_ate`
+ * no dia da entrega, dá para pedir o que sobrou no estoque daquela entrega.
+ * Retorna { data, limite } ou null.
+ */
+export function janelaEstoque(config, agora = new Date()) {
+  const data = entregaDaSemana(config, agora);
+  if (!data) return null;
+  const local = agoraEmBrasilia(agora);
+  const [a, mo, d] = data.split("-").map(Number);
+  const diaEntrega = new Date(Date.UTC(a, mo - 1, d));
+  const antecedencia = ((config?.dia_entrega ?? 5) - (config?.dia_limite ?? 4) + 7) % 7;
+  const [hl, ml] = String(config?.hora_limite || "18:00").split(":").map(Number);
+  const [he, me] = String(config?.estoque_ate || "07:00").split(":").map(Number);
+  const prazoNormal = new Date(diaEntrega.getTime() - antecedencia * 86400000 + (hl * 60 + ml) * 60000);
+  const limite = new Date(diaEntrega.getTime() + (he * 60 + me) * 60000);
+  return local >= prazoNormal && local < limite ? { data, limite } : null;
+}
+
+export function formatarHora(hhmm) {
+  const [h, m] = String(hhmm || "00:00").split(":");
+  return m === "00" ? `${Number(h)}h` : `${Number(h)}h${m}`;
+}

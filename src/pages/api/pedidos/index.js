@@ -2,7 +2,9 @@
 // nunca confiando no valor que veio do navegador.
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { carregarConfig } from "@/lib/loja";
-import { proximaEntrega } from "@/lib/entrega";
+import { disponivelNaEntrega, situacaoLoja } from "@/lib/estoque";
+import { notificarAdmins } from "@/lib/notificacoes";
+import { formatarPreco } from "@/lib/entrega";
 import { atualizarCliente, clienteDaSessao } from "@/lib/clientes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,8 +75,18 @@ export default async function handler(req, res) {
     if (config.loja_aberta === false) {
       return res.status(409).json({ error: "A loja não está recebendo pedidos agora." });
     }
-    const entrega = proximaEntrega(config);
-    if (!entrega) return res.status(409).json({ error: "Não há data de entrega disponível." });
+    const entrega = await situacaoLoja(config);
+    if (entrega.modo === "fechada") return res.status(409).json({ error: "Não há data de entrega disponível." });
+
+    // Pronta entrega: só o que ainda tem no estoque
+    const semEstoque = (disp) =>
+      [...quantidades].filter(([id, q]) => (disp[id] || 0) < q).map(([id]) => id);
+    if (entrega.modo === "estoque" && semEstoque(entrega.disponivel).length) {
+      return res.status(409).json({
+        error: "Algum bolo da sacola acabou ou não tem a quantidade pedida. Revise a sacola.",
+        semEstoque: semEstoque(entrega.disponivel),
+      });
+    }
 
     const { data: produtos, error } = await supabaseAdmin
       .from("produtos")
@@ -120,6 +132,22 @@ export default async function handler(req, res) {
       .select("id, codigo")
       .single();
     if (erroPedido) throw erroPedido;
+
+    // Dois pedidos ao mesmo tempo podem passar do estoque: confere de novo e desfaz se passou
+    if (entrega.modo === "estoque") {
+      const { produzido, vendido } = await disponivelNaEntrega(entrega.data);
+      const passou = [...quantidades.keys()].some((id) => (vendido[id] || 0) > (produzido[id] || 0));
+      if (passou) {
+        await supabaseAdmin.from("pedidos").delete().eq("id", pedido.id);
+        return res.status(409).json({ error: "Acabou o estoque de algum bolo enquanto você pedia. Revise a sacola." });
+      }
+    }
+
+    await notificarAdmins({
+      titulo: `Pedido #${pedido.codigo}: ${formatarPreco(total)}`,
+      corpo: `${nome}${setor ? ` (${setor})` : ""}: ${itens.map((i) => `${i.quantidade}× ${i.nome}`).join(", ")}`,
+      url: "/admin/orders",
+    });
 
     return res.status(201).json(pedido);
   } catch (err) {

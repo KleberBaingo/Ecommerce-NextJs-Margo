@@ -156,3 +156,15 @@ img {
   font-family: 'Shrikhand', Georgia, serif;
   font-weight: 400;
 }
+
+/* Impressão das etiquetas: só as etiquetas, 2 por linha */
+@media print {
+  @page { margin: 10mm; }
+  body * { visibility: hidden; }
+  .etiquetas, .etiquetas * { visibility: visible; }
+  .etiquetas {
+    position: absolute; left: 0; top: 0; width: 100%;
+    display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6mm !important; margin: 0 !important;
+  }
+  .etiqueta { break-inside: avoid; border-color: #999 !important; }
+}

@@ -5,17 +5,22 @@ import Quantidade from "@/components/loja/Quantidade";
 import { useCarrinho } from "@/components/loja/Carrinho";
 import { useSession } from "next-auth/react";
 import { IconeCalendario, IconeGrade, IconeLocal } from "@/components/loja/Icones";
-import { carregarCatalogo, carregarConfig, configPublica, entregaAtual } from "@/lib/loja";
-import { formatarData, formatarLimite, formatarPreco } from "@/lib/entrega";
+import { carregarCatalogo, carregarConfig, configPublica } from "@/lib/loja";
+import { situacaoLoja } from "@/lib/estoque";
+import { DIAS, formatarData, formatarHora, formatarLimite, formatarPreco } from "@/lib/entrega";
 
 export async function getServerSideProps({ res }) {
   res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=300");
   const [config, { produtos, categorias }] = await Promise.all([carregarConfig(), carregarCatalogo()]);
+  const situacao = await situacaoLoja(config);
+  const estoque = situacao.modo === "estoque";
   return {
     props: {
       config: configPublica(config),
-      entrega: entregaAtual(config),
-      produtos: produtos.filter((p) => p.price != null),
+      entrega: situacao.data,
+      // Pronta entrega: só os bolos que ainda têm no estoque, com quantos restam
+      estoque: estoque ? situacao.disponivel : null,
+      produtos: produtos.filter((p) => p.price != null && (!estoque || situacao.disponivel[p.id] > 0)),
       categorias,
     },
   };
@@ -48,7 +53,7 @@ function montarSecoes(produtos, categorias) {
 
 const fotoDaSecao = (s) => s.produtos.find((p) => p.product_images?.length) || s.produtos[0];
 
-export default function Loja({ config, entrega, produtos, categorias }) {
+export default function Loja({ config, entrega, estoque, produtos, categorias }) {
   const carrinho = useCarrinho();
   const [aberto, setAberto] = useState(null);
   const [cliente, setCliente] = useState("");
@@ -92,7 +97,7 @@ export default function Loja({ config, entrega, produtos, categorias }) {
           <p className="fonte-marca text-2xl" style={{ color: "var(--morango)" }}>
             {config.nome_loja}
           </p>
-          <StatusLoja aberta={podePedir} />
+          <StatusLoja aberta={podePedir} prontaEntrega={!!estoque} />
         </div>
 
         <div className="mt-5 flex items-center gap-3">
@@ -102,7 +107,9 @@ export default function Loja({ config, entrega, produtos, categorias }) {
               {config.empresa || "Entrega semanal"}
             </p>
             <p className="leading-snug" style={{ color: "var(--cacau-suave)" }}>
-              {podePedir
+              {podePedir && estoque
+                ? `Últimas unidades para ${formatarData(entrega)}: peça até ${formatarHora(config.estoque_ate)} de ${DIAS[config.dia_entrega]}`
+                : podePedir
                 ? `Pedidos até ${formatarLimite(config)}`
                 : "Não estamos recebendo pedidos esta semana. Você ainda pode ver o cardápio."}
             </p>
@@ -174,6 +181,7 @@ export default function Loja({ config, entrega, produtos, categorias }) {
                 key={p.id}
                 produto={p}
                 podePedir={podePedir}
+                restam={estoque ? estoque[p.id] : null}
                 quantidade={carrinho.itens.find((i) => i.id === p.id)?.quantidade || 0}
                 onAbrir={() => setAberto(p)}
                 onAdicionar={() => carrinho.adicionar(p)}
@@ -189,6 +197,7 @@ export default function Loja({ config, entrega, produtos, categorias }) {
           produto={aberto}
           categoria={categorias.find((c) => c.id === aberto.category)?.name}
           podePedir={podePedir}
+          maximo={estoque ? Math.max(0, estoque[aberto.id] - (carrinho.itens.find((i) => i.id === aberto.id)?.quantidade || 0)) : 50}
           onFechar={() => setAberto(null)}
           onAdicionar={(qtd) => {
             carrinho.adicionar(aberto, qtd);
@@ -200,7 +209,15 @@ export default function Loja({ config, entrega, produtos, categorias }) {
   );
 }
 
-function StatusLoja({ aberta }) {
+function StatusLoja({ aberta, prontaEntrega }) {
+  if (aberta && prontaEntrega) {
+    return (
+      <span className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold" style={{ background: "#fdecc8", color: "#7a4b00" }}>
+        <span className="h-2.5 w-2.5 rounded-full" style={{ background: "#c77d00" }} aria-hidden="true" />
+        Pronta entrega
+      </span>
+    );
+  }
   return (
     <span
       className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold"
@@ -223,7 +240,8 @@ function Atalho({ rotulo, onClick, children }) {
   );
 }
 
-function CartaoProduto({ produto, podePedir, quantidade, onAbrir, onAdicionar, onAlterar }) {
+function CartaoProduto({ produto, podePedir, restam, quantidade, onAbrir, onAdicionar, onAlterar }) {
+  const noLimite = restam != null && quantidade >= restam;
   return (
     <article className="cartao flex w-[17rem] shrink-0 snap-start flex-col overflow-hidden md:w-auto">
       <button type="button" onClick={onAbrir} className="block" aria-label={`Ver detalhes de ${produto.name}`}>
@@ -235,6 +253,11 @@ function CartaoProduto({ produto, podePedir, quantidade, onAbrir, onAdicionar, o
           <p className="mt-1 text-[1.15rem]" style={{ color: "var(--morango)" }}>
             {formatarPreco(produto.price)}
           </p>
+          {restam != null && (
+            <p className="mt-1 text-sm font-semibold" style={{ color: "#7a4b00" }}>
+              {restam === 1 ? "Resta 1 unidade" : `Restam ${restam} unidades`}
+            </p>
+          )}
         </button>
         {podePedir && (
           <div className="mt-auto pt-4">
@@ -246,7 +269,13 @@ function CartaoProduto({ produto, podePedir, quantidade, onAbrir, onAdicionar, o
                 <span className="text-lg font-semibold" aria-live="polite">
                   {quantidade}
                 </span>
-                <button type="button" className="h-12 w-14 text-2xl" onClick={() => onAlterar(quantidade + 1)} aria-label={`Aumentar ${produto.name}`}>
+                <button
+                  type="button"
+                  className="h-12 w-14 text-2xl disabled:opacity-30"
+                  disabled={noLimite}
+                  onClick={() => onAlterar(quantidade + 1)}
+                  aria-label={`Aumentar ${produto.name}`}
+                >
                   +
                 </button>
               </div>
@@ -262,7 +291,7 @@ function CartaoProduto({ produto, podePedir, quantidade, onAbrir, onAdicionar, o
   );
 }
 
-function DetalheProduto({ produto, categoria, podePedir, onFechar, onAdicionar }) {
+function DetalheProduto({ produto, categoria, podePedir, maximo = 50, onFechar, onAdicionar }) {
   const [qtd, setQtd] = useState(1);
   const fechar = useRef(null);
   const fotos = produto.product_images?.length ? produto.product_images : [null];
@@ -324,11 +353,16 @@ function DetalheProduto({ produto, categoria, podePedir, onFechar, onAdicionar }
             </dl>
           )}
 
-          {podePedir && (
+          {podePedir && maximo < 1 && (
+            <p className="mt-6 rounded-xl px-4 py-3" style={{ background: "#fdecc8", color: "#7a4b00" }}>
+              Você já colocou na sacola todas as unidades que restam.
+            </p>
+          )}
+          {podePedir && maximo >= 1 && (
             <div className="mt-6 flex items-center gap-3">
-              <Quantidade valor={qtd} onChange={setQtd} min={1} />
-              <button type="button" className="botao flex-1" onClick={() => onAdicionar(qtd)}>
-                Adicionar {formatarPreco(qtd * Number(produto.price))}
+              <Quantidade valor={Math.min(qtd, maximo)} onChange={(q) => setQtd(Math.min(q, maximo))} min={1} />
+              <button type="button" className="botao flex-1" onClick={() => onAdicionar(Math.min(qtd, maximo))}>
+                Adicionar {formatarPreco(Math.min(qtd, maximo) * Number(produto.price))}
               </button>
             </div>
           )}

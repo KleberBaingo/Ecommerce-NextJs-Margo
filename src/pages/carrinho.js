@@ -5,20 +5,28 @@ import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
 import { useCarrinho } from "@/components/loja/Carrinho";
 import { IconeCalendario, IconeLixeira } from "@/components/loja/Icones";
-import { carregarConfig, configPublica, entregaAtual } from "@/lib/loja";
-import { formatarData, formatarLimite, formatarPreco } from "@/lib/entrega";
+import { carregarConfig, configPublica } from "@/lib/loja";
+import { situacaoLoja } from "@/lib/estoque";
+import { DIAS, formatarData, formatarHora, formatarLimite, formatarPreco } from "@/lib/entrega";
 import { lerCliente, salvarCliente, salvarPedido } from "@/lib/clienteLocal";
 import { useConta } from "@/lib/useConta";
 import BotaoGoogle from "@/components/loja/BotaoGoogle";
 
 export async function getServerSideProps() {
   const config = await carregarConfig();
-  return { props: { config: configPublica(config), entrega: entregaAtual(config) } };
+  const situacao = await situacaoLoja(config);
+  return {
+    props: {
+      config: configPublica(config),
+      entrega: situacao.data,
+      estoque: situacao.modo === "estoque" ? situacao.disponivel : null,
+    },
+  };
 }
 
 const VAZIO = { nome: "", telefone: "", setor: "", observacao: "" };
 
-export default function Sacola({ config, entrega }) {
+export default function Sacola({ config, entrega, estoque }) {
   const carrinho = useCarrinho();
   const router = useRouter();
   const [form, setForm] = useState(VAZIO);
@@ -44,6 +52,11 @@ export default function Sacola({ config, entrega }) {
 
   const campo = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
   const podePedir = config.loja_aberta && !!entrega;
+  // Pronta entrega: itens da sacola que passaram do que sobrou no estoque
+  const acimaDoEstoque = estoque ? carrinho.itens.filter((i) => i.quantidade > (estoque[i.id] || 0)) : [];
+  function ajustarAoEstoque() {
+    for (const i of acimaDoEstoque) carrinho.alterar(i.id, estoque[i.id] || 0);
+  }
   const vazio = carrinho.carregado && carrinho.itens.length === 0;
 
   async function fazerPedido(e) {
@@ -123,7 +136,11 @@ export default function Sacola({ config, entrega }) {
           <dd>{formatarPreco(carrinho.total)}</dd>
         </div>
       </dl>
-      {podePedir ? (
+      {podePedir && acimaDoEstoque.length > 0 ? (
+        <button type="button" className="botao mt-4 w-full" onClick={ajustarAoEstoque}>
+          Ajustar ao estoque disponível
+        </button>
+      ) : podePedir ? (
         <button type="button" className="botao mt-4 w-full" disabled={enviando} onClick={fazerPedido}>
           {enviando ? "Registrando pedido..." : "Fazer pedido e pagar com Pix"}
         </button>
@@ -138,6 +155,11 @@ export default function Sacola({ config, entrega }) {
   return (
     <AppShell config={config} titulo="Sacola" barraTopo={barraTopo} abas={false} sacolaFlutuante={false} rodape={resumo}>
       <section className="px-4 pt-6">
+        {router.query.fora && (
+          <p className="mb-4 rounded-xl px-4 py-3" style={{ background: "#fdecc8", color: "#7a4b00" }}>
+            Não estão no cardápio agora e ficaram de fora: {router.query.fora}.
+          </p>
+        )}
         <h2 className="titulo-secao px-1 text-base">Itens do pedido</h2>
         <ul className="mt-4 space-y-4">
           {carrinho.itens.map((i) => (
@@ -152,7 +174,14 @@ export default function Sacola({ config, entrega }) {
                     {i.quantidade}
                   </span>
                 </div>
-                <p className="text-[1.15rem] leading-snug tracking-wide">{i.nome}</p>
+                <div>
+                  <p className="text-[1.15rem] leading-snug tracking-wide">{i.nome}</p>
+                  {estoque && i.quantidade > (estoque[i.id] || 0) && (
+                    <p className="mt-1 text-sm font-semibold" style={{ color: "var(--morango)" }}>
+                      {(estoque[i.id] || 0) === 0 ? "Esgotado" : `Só restam ${estoque[i.id]}`}
+                    </p>
+                  )}
+                </div>
               </div>
               <div className="mt-3 flex items-center justify-between gap-3">
                 <p className="text-lg" style={{ color: "var(--morango)" }}>
@@ -173,8 +202,9 @@ export default function Sacola({ config, entrega }) {
                   </span>
                   <button
                     type="button"
-                    className="grid h-12 w-12 place-items-center rounded-xl text-2xl"
+                    className="grid h-12 w-12 place-items-center rounded-xl text-2xl disabled:opacity-30"
                     style={{ background: "var(--rosa)" }}
+                    disabled={!!estoque && i.quantidade >= (estoque[i.id] || 0)}
                     onClick={() => carrinho.alterar(i.id, i.quantidade + 1)}
                     aria-label={`Aumentar ${i.nome}`}
                   >
@@ -196,7 +226,10 @@ export default function Sacola({ config, entrega }) {
             <IconeCalendario className="h-7 w-7 shrink-0" />
             <p>
               Entrega <strong>{formatarData(entrega)}</strong>
-              {config.empresa ? ` na ${config.empresa}` : ""}. Pedidos até {formatarLimite(config)}.
+              {config.empresa ? ` na ${config.empresa}` : ""}.{" "}
+              {estoque
+                ? `Pronta entrega: só o que sobrou no estoque, até ${formatarHora(config.estoque_ate)} de ${DIAS[config.dia_entrega]}.`
+                : `Pedidos até ${formatarLimite(config)}.`}
             </p>
           </div>
 

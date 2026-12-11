@@ -61,7 +61,7 @@ function TelaLogin({ contaSemAcesso }) {
   const falhou = query.error && !negado;
 
   return (
-    <div className="admin min-h-screen bg-[#faf7f7] text-[#4a2a1f] md:grid md:grid-cols-[1.1fr_1fr]">
+    <div className="admin min-h-screen bg-[#faf7f7] text-[#4a2a1f] lg:grid lg:grid-cols-[1.1fr_1fr]">
       <Head>
         <title>Entrar | Painel da Margo</title>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -69,23 +69,23 @@ function TelaLogin({ contaSemAcesso }) {
       </Head>
 
       {/* Lado da marca */}
-      <section className="relative overflow-hidden rounded-b-[2.5rem] bg-[#4a2a1f] px-8 pb-14 pt-14 text-[#f8d4d9] md:flex md:flex-col md:justify-between md:rounded-none md:p-14">
+      <section className="relative overflow-hidden rounded-b-[2.5rem] bg-[#4a2a1f] px-8 pb-14 pt-14 text-[#f8d4d9] lg:flex lg:flex-col lg:justify-between lg:rounded-none lg:p-14">
         {/* bolo visto de cima: anéis de cobertura */}
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-40 h-[28rem] w-[28rem] rounded-full border-[3.5rem] border-[#5a3125] md:-bottom-56 md:-right-56 md:h-[44rem] md:w-[44rem] md:border-[5rem]">
-          <div className="absolute inset-10 rounded-full border-[2rem] border-[#6e3a2c] md:inset-16 md:border-[3rem]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-40 h-[28rem] w-[28rem] rounded-full border-[3.5rem] border-[#5a3125] lg:-bottom-56 lg:-right-56 lg:h-[44rem] lg:w-[44rem] lg:border-[5rem]">
+          <div className="absolute inset-10 rounded-full border-[2rem] border-[#6e3a2c] lg:inset-16 lg:border-[3rem]" />
         </div>
 
         <div className="relative">
-          <p className="loja-marca text-7xl leading-none md:text-[8.5rem]">Margo</p>
-          <p className="mt-4 max-w-sm text-lg text-[#f1d5d4] md:text-xl">
+          <p className="loja-marca text-7xl leading-none lg:text-[7rem] xl:text-[8.5rem]">Margo</p>
+          <p className="mt-4 max-w-sm text-lg text-[#f1d5d4] lg:text-xl">
             Painel da loja: pedidos, entregas e cardápio da semana em um só lugar.
           </p>
         </div>
-        <p className="relative mt-10 hidden text-sm text-[#cf8a80] md:block">Feito à mão, pedido a pedido.</p>
+        <p className="relative mt-10 hidden text-sm text-[#cf8a80] lg:block">Feito à mão, pedido a pedido.</p>
       </section>
 
       {/* Lado do login */}
-      <section className="flex items-start justify-center px-5 py-10 md:items-center md:py-0">
+      <section className="flex items-start justify-center px-5 py-10 lg:items-center lg:py-0">
         <div className="w-full max-w-sm">
           <h1 className="!mb-0 !text-3xl md:!text-4xl">Entrar no painel</h1>
           <p className="mt-2 text-[1.05rem] text-[#85695e]">Use a conta Google cadastrada como administradora da loja.</p>

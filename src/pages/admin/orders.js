@@ -67,9 +67,9 @@ export default function Orders() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1>Pedidos</h1>
         {dados?.datas?.length > 0 && (
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex w-full min-w-0 items-center gap-2 text-sm sm:w-auto">
             Entrega
-            <select className="!mb-0 !w-auto py-1" value={data} onChange={(e) => carregar(e.target.value)}>
+            <select className="!mb-0 min-w-0 flex-1 sm:!w-auto" value={data} onChange={(e) => carregar(e.target.value)}>
               {dados.datas.map((d) => (
                 <option key={d} value={d}>
                   {formatarData(d)}
@@ -169,7 +169,7 @@ export default function Orders() {
                               Entregar com código
                             </Link>
                             <button
-                              className="text-sm text-violet-900 underline"
+                              className="min-h-[2.75rem] px-2 text-sm text-violet-900 underline"
                               disabled={salvando === p.id}
                               onClick={() =>
                                 confirm(`Concluir o pedido #${p.codigo} sem o código do cliente?`) && mudarStatus(p, "entregue")
@@ -186,7 +186,7 @@ export default function Orders() {
                         )}
                         {(p.status === "cancelado" || p.status === "entregue") && (
                           <button
-                            className="text-sm text-violet-900 underline"
+                            className="min-h-[2.75rem] px-2 text-sm text-violet-900 underline"
                             disabled={salvando === p.id}
                             onClick={() => mudarStatus(p, p.status === "entregue" ? "pago" : "aguardando_pagamento")}
                           >

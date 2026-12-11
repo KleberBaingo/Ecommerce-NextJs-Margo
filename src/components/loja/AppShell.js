@@ -31,8 +31,8 @@ export default function AppShell({
 
       {/* Cabeçalho do computador: menu em cima */}
       <header className="sticky top-0 z-30 hidden bg-white/95 backdrop-blur md:block" style={{ borderBottom: "1px solid var(--linha)" }}>
-        <div className="mx-auto flex h-20 max-w-6xl items-center gap-8 px-6">
-          <Link href="/" className="fonte-marca text-3xl leading-none" style={{ color: "var(--morango)" }}>
+        <div className="mx-auto flex h-20 max-w-6xl items-center gap-4 px-6 lg:gap-8">
+          <Link href="/" className="fonte-marca shrink-0 whitespace-nowrap text-3xl leading-none" style={{ color: "var(--morango)" }}>
             {nome}
           </Link>
           <nav className="flex flex-1 items-center gap-1" aria-label="Menu">
@@ -40,14 +40,14 @@ export default function AppShell({
             <LinkTopo href="/pedidos" ativo={pathname.startsWith("/pedido")}>Pedidos</LinkTopo>
             <LinkTopo href="/mais" ativo={pathname === "/mais"}>Minha conta</LinkTopo>
             {zap && (
-              <a href={zap} target="_blank" rel="noopener noreferrer" className="rounded-full px-4 py-2 text-[1.05rem]" style={{ color: "var(--cacau-suave)" }}>
+              <a href={zap} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap rounded-full px-3 py-2 text-[1.05rem] lg:px-4" style={{ color: "var(--cacau-suave)" }}>
                 Contato
               </a>
             )}
           </nav>
           <Link
             href="/carrinho"
-            className="relative inline-flex items-center gap-2 rounded-full px-5 py-3 font-semibold text-white"
+            className="relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 py-3 font-semibold text-white"
             style={{ background: "var(--cacau)" }}
           >
             <IconeSacola className="h-5 w-5" />
@@ -83,13 +83,14 @@ export default function AppShell({
       )}
 
       <main
-        className={`mx-auto max-w-xl md:max-w-6xl md:px-2 md:pb-16 ${abas ? "pb-28" : "pb-10"} ${
-          rodape ? "pb-72 md:grid md:grid-cols-[minmax(0,1fr)_22rem] md:items-start md:gap-8" : ""
+        className={`mx-auto max-w-xl md:max-w-6xl md:px-2 ${
+          // Sacola: resumo ao lado só em tela grande; no tablet e no celular fica fixo embaixo
+          rodape ? "pb-72 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8 lg:pb-16" : `${abas ? "pb-28" : "pb-10"} md:pb-16`
         }`}
       >
         {rodape ? <div className="min-w-0">{children}</div> : children}
         {rodape && (
-          <aside className="cartao sticky top-28 mt-6 hidden p-6 md:block">{rodape}</aside>
+          <aside className="cartao sticky top-28 mt-6 hidden p-6 lg:block">{rodape}</aside>
         )}
       </main>
 
@@ -112,7 +113,7 @@ export default function AppShell({
 
       {rodape && (
         <div
-          className="fixed inset-x-0 z-20 bg-white md:hidden"
+          className="fixed inset-x-0 z-20 bg-white lg:hidden"
           style={{ bottom: abas ? "4.75rem" : 0, boxShadow: "0 -8px 24px -12px rgba(74,42,31,.25)" }}
         >
           <div className="mx-auto max-w-xl px-5 pb-4 pt-4">{rodape}</div>
@@ -161,7 +162,7 @@ function LinkTopo({ href, ativo, children }) {
     <Link
       href={href}
       aria-current={ativo ? "page" : undefined}
-      className="rounded-full px-4 py-2 text-[1.05rem]"
+      className="whitespace-nowrap rounded-full px-3 py-2 text-[1.05rem] lg:px-4"
       style={ativo ? { background: "var(--topo)", color: "var(--cacau)", fontWeight: 600 } : { color: "var(--cacau-suave)" }}
     >
       {children}

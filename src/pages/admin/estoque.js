@@ -64,13 +64,13 @@ export default function Estoque() {
         <>
           <input className="mt-4 max-w-sm" placeholder="Buscar bolo" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Buscar bolo" />
           <div className="mt-2 overflow-x-auto">
-            <table className="basic min-w-[34rem] max-w-3xl">
+            <table className="basic max-w-3xl sm:min-w-[34rem]">
               <thead>
                 <tr>
                   <td>Bolo</td>
-                  <td className="w-28 text-center">Produzidos</td>
-                  <td className="w-24 text-right">Pedidos</td>
-                  <td className="w-24 text-right">Sobra</td>
+                  <td className="w-24 text-center sm:w-28">Produzidos</td>
+                  <td className="hidden w-24 text-right sm:table-cell">Pedidos</td>
+                  <td className="hidden w-24 text-right sm:table-cell">Sobra</td>
                 </tr>
               </thead>
               <tbody>
@@ -80,7 +80,14 @@ export default function Estoque() {
                   const faltou = v !== "" && v != null && Number(v) < p.pedido;
                   return (
                     <tr key={p.id}>
-                      <td>{p.nome}</td>
+                      <td>
+                        {p.nome}
+                        {/* no celular, pedidos e sobra aparecem embaixo do nome */}
+                        <span className={`block text-sm sm:hidden ${faltou ? "font-semibold text-red-700" : "text-gray-500"}`}>
+                          {p.pedido} {p.pedido === 1 ? "pedido" : "pedidos"}
+                          {sobra == null ? "" : faltou ? `, faltam ${p.pedido - Number(v)}` : `, sobra ${sobra}`}
+                        </span>
+                      </td>
                       <td>
                         <input
                           type="number"
@@ -93,8 +100,8 @@ export default function Estoque() {
                           aria-label={`Produzidos de ${p.nome}`}
                         />
                       </td>
-                      <td className="text-right">{p.pedido}</td>
-                      <td className={`text-right font-semibold ${faltou ? "text-red-700" : ""}`}>
+                      <td className="hidden text-right sm:table-cell">{p.pedido}</td>
+                      <td className={`hidden text-right font-semibold sm:table-cell ${faltou ? "text-red-700" : ""}`}>
                         {sobra == null ? "—" : faltou ? `faltam ${p.pedido - Number(v)}` : sobra}
                       </td>
                     </tr>
@@ -103,7 +110,7 @@ export default function Estoque() {
               </tbody>
             </table>
           </div>
-          <button type="button" className="btn-primary mt-4 py-2.5 text-lg" disabled={salvando} onClick={salvar}>
+          <button type="button" className="btn-primary mt-4 w-full text-lg sm:w-auto" disabled={salvando} onClick={salvar}>
             {salvando ? "Salvando..." : "Salvar estoque"}
           </button>
         </>

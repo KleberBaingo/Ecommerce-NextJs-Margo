@@ -1,40 +1,30 @@
-# E-commerce de Bolos
+# Margo Bolos
 
-Este é um projeto de e-commerce de bolos construído usando Next.js, React, Tailwind CSS, Supabase e MongoDB. O objetivo da aplicação é permitir que os usuários naveguem por uma lista de bolos disponíveis, adicionem produtos ao carrinho de compras e façam o checkout para finalizar a compra.
+Site de encomenda de bolos da Margo para os funcionários de uma empresa: cardápio no celular, pagamento com Pix e entrega semanal. Tem um painel para a Margo cuidar de pedidos, estoque, entregas, cardápio e financeiro.
 
-## Funcionalidades
+- Loja: https://margo-bolos.vercel.app
+- Painel: https://margo-bolos.vercel.app/admin
 
-- Página inicial: exibe uma lista de bolos em destaque e categorias de bolos disponíveis.
-- Página de categoria: exibe uma lista de bolos de uma categoria específica.
-- Página de produto: exibe detalhes de um produto específico, incluindo imagem, descrição e preço.
-- Carrinho de compras: permite que o usuário adicione produtos ao carrinho de compras, visualize o subtotal e finalize a compra.
-- Página de checkout: permite que o usuário insira informações de pagamento e finalize a compra.
-- Área do administrador: permite que o administrador gerencie produtos, categorias e pedidos.
+## Documentação
 
-## Tecnologias utilizadas
+Tudo sobre o site está em [`docs/`](docs/README.md):
 
-- Next.js: uma estrutura de aplicativo da web React de código aberto que permite renderização do lado do servidor e outras funcionalidades avançadas.
-- React: uma biblioteca JavaScript para construir interfaces de usuário.
-- Tailwind CSS: um conjunto de classes CSS pré-construídas que permitem estilizar facilmente os componentes do React.
-- Supabase: um serviço de banco de dados sem servidor que fornece autenticação, armazenamento de dados e API RESTful em tempo real.
-- MongoDB: um banco de dados NoSQL que armazena dados em documentos JSON.
+- [Loja (cliente)](docs/loja.md)
+- [Painel (administração)](docs/painel.md)
+- [Regras de funcionamento](docs/regras.md)
+- [Parte técnica](docs/tecnico.md)
+- [Registro de mudanças](docs/mudancas.md)
 
-## Como executar o projeto
+## Tecnologias
 
-1. Clone este repositório em sua máquina local.
-2. Instale as dependências do projeto com `npm install`.
-3. Copie o arquivo `.env.example` para `.env.local` e preencha as chaves do Supabase, do Google e a lista `ADMIN_EMAILS` (só esses e-mails conseguem entrar no painel).
-4. Inicie o servidor de desenvolvimento com `npm run dev`.
-5. Abra o navegador e navegue para `http://localhost:3000` para visualizar a aplicação.
+Next.js 15, React 18, Tailwind CSS, Supabase (banco e fotos), NextAuth com login Google e Vercel.
 
-## Como contribuir
+## Rodar localmente
 
-1. Faça um fork deste repositório em sua conta do GitHub.
-2. Crie uma branch para suas alterações com `git checkout -b minha-feature`.
-3. Faça as alterações desejadas e faça commit com mensagens claras e concisas.
-4. Envie suas alterações para o seu repositório remoto com `git push origin minha-feature`.
-5. Abra um pull request para este repositório e aguarde a revisão.
+1. `npm install`
+2. Copie `.env.example` para `.env.local` e preencha (veja [variáveis de ambiente](docs/tecnico.md#variáveis-de-ambiente)). Nunca envie o `.env.local` para o GitHub.
+3. `npm run dev` e abra http://localhost:3000.
 
-## Licença
+## Contribuir
 
-Este projeto é licenciado sob a licença MIT - consulte o arquivo `LICENSE` para obter detalhes.
+Cada PR que mexe numa funcionalidade atualiza a documentação em `docs/` no mesmo PR e ganha uma linha em [docs/mudancas.md](docs/mudancas.md). Veja [`CLAUDE.md`](CLAUDE.md).

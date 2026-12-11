@@ -8,9 +8,11 @@ import { IconeCalendario, IconeGrade, IconeLocal } from "@/components/loja/Icone
 import { carregarCatalogo, carregarConfig, configPublica } from "@/lib/loja";
 import { situacaoLoja } from "@/lib/estoque";
 import { DIAS, formatarData, formatarHora, formatarLimite, formatarPreco } from "@/lib/entrega";
+import { useSituacaoAtual } from "@/lib/useSituacaoAtual";
 
 export async function getServerSideProps({ res }) {
-  res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=300");
+  // Sem cache: o cardápio muda na hora em que vira pronta entrega e conforme o estoque acaba
+  res.setHeader("Cache-Control", "private, no-store");
   const [config, { produtos, categorias }] = await Promise.all([carregarConfig(), carregarCatalogo()]);
   const situacao = await situacaoLoja(config);
   const estoque = situacao.modo === "estoque";
@@ -55,6 +57,7 @@ const fotoDaSecao = (s) => s.produtos.find((p) => p.product_images?.length) || s
 
 export default function Loja({ config, entrega, estoque, produtos, categorias }) {
   const carrinho = useCarrinho();
+  useSituacaoAtual({ entrega, estoque });
   const [aberto, setAberto] = useState(null);
   const [cliente, setCliente] = useState("");
   const [barraFixa, setBarraFixa] = useState(false);

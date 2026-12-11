@@ -11,8 +11,10 @@ import { DIAS, formatarData, formatarHora, formatarLimite, formatarPreco } from 
 import { lerCliente, salvarCliente, salvarPedido } from "@/lib/clienteLocal";
 import { useConta } from "@/lib/useConta";
 import BotaoGoogle from "@/components/loja/BotaoGoogle";
+import { useSituacaoAtual } from "@/lib/useSituacaoAtual";
 
-export async function getServerSideProps() {
+export async function getServerSideProps({ res }) {
+  res.setHeader("Cache-Control", "private, no-store");
   const config = await carregarConfig();
   const situacao = await situacaoLoja(config);
   return {
@@ -34,6 +36,7 @@ export default function Sacola({ config, entrega, estoque }) {
   const [erro, setErro] = useState("");
 
   const conta = useConta();
+  const atualizarSituacao = useSituacaoAtual({ entrega, estoque });
 
   // Preenche nome/telefone/setor: da conta (se logado) ou do último pedido neste celular
   useEffect(() => {
@@ -75,7 +78,11 @@ export default function Sacola({ config, entrega, estoque }) {
         }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || "Não foi possível registrar o pedido. Tente de novo.");
+      if (!res.ok) {
+        // Estoque mudou enquanto a pessoa montava a sacola: traz os números novos
+        if (res.status === 409) await atualizarSituacao();
+        throw new Error(json.error || "Não foi possível registrar o pedido. Tente de novo.");
+      }
       salvarCliente(form);
       salvarPedido(json.id);
       carrinho.limpar();

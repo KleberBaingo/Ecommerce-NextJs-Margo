@@ -185,7 +185,7 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
         <section className="px-5 pt-10 text-center">
           <button
             type="button"
-            className="text-base font-semibold underline"
+            className="min-h-[2.75rem] px-4 text-base font-semibold underline"
             style={{ color: "var(--morango)" }}
             disabled={!!enviando}
             onClick={() => agir("cancelar")}

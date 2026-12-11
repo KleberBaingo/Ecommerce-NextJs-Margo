@@ -100,7 +100,7 @@ export default function Sacola({ config, entrega, estoque }) {
       carrinho.itens.length > 0 ? (
         <button
           type="button"
-          className="px-2 text-lg"
+          className="min-h-[2.75rem] px-3 text-lg"
           onClick={() => confirm("Tirar todos os itens da sacola?") && carrinho.limpar()}
         >
           Limpar

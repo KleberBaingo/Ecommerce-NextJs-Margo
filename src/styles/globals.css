@@ -8,33 +8,36 @@ img {
 
 /* ---------- Painel (/admin) ---------- */
 
-.admin input,
-.admin textarea,
-.admin select {
-  @apply border border-violet-900 rounded-md px-1 w-full;
-  @apply mb-2;
+/* :where() deixa estes estilos com peso baixo: as classes de cada página continuam valendo */
+:where(.admin) input,
+:where(.admin) textarea,
+:where(.admin) select {
+  @apply mb-3 w-full rounded-xl border border-[#dccbcb] bg-white px-3 py-2.5 text-base;
+  min-height: 2.75rem;
 }
 
-.admin input[type='checkbox'] {
-  @apply w-auto mb-0;
+:where(.admin) input[type='checkbox'],
+:where(.admin) input[type='radio'] {
+  @apply mb-0 h-5 w-5 min-h-0 p-0 align-middle accent-[#4a2a1f];
+  min-height: 0;
 }
 
-.admin input:focus,
-.admin textarea:focus,
-.admin select:focus {
-  @apply border-blue-900;
+:where(.admin) input:focus,
+:where(.admin) textarea:focus,
+:where(.admin) select:focus {
+  @apply border-[#4a2a1f] outline-none ring-2 ring-[#f8d4d9];
 }
 
 .admin h1 {
   @apply text-violet-900 mb-4 text-2xl font-semibold;
 }
 
-.admin label {
-  @apply text-violet-900;
+:where(.admin) label {
+  @apply mb-1 inline-block text-violet-900;
 }
 
 .admin .btn-primary {
-  @apply bg-violet-900 text-white px-4 py-1 rounded-md disabled:opacity-60;
+  @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl bg-violet-900 px-5 py-2.5 text-white disabled:opacity-60;
 }
 
 .admin table.basic {
@@ -46,17 +49,17 @@ img {
 }
 
 .admin table.basic tr td {
-  @apply border border-gray-200 p-1;
+  @apply border border-gray-200 p-2;
 }
 
 .admin table.basic a,
 .admin .btn-category {
-  @apply bg-violet-900 text-white text-sm py-1 px-2 rounded-md inline-flex gap-1 mr-3;
+  @apply mr-2 inline-flex min-h-[2.5rem] items-center gap-1 rounded-xl bg-violet-900 px-3 py-2 text-sm text-white;
 }
 
 .admin .btn-default,
 .admin .btn-red {
-  @apply text-white text-sm py-1 px-4 rounded-md;
+  @apply inline-flex min-h-[2.75rem] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm text-white;
 }
 
 .admin .btn-red {

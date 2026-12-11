@@ -37,7 +37,35 @@ export default function Produtos() {
         </p>
       )}
 
-      <div className="mt-4 overflow-x-auto">
+      <ul className="mt-4 space-y-3 md:hidden">
+        {produtos?.map((p) => {
+          const r = calcularMargem(p.price, p.custo);
+          const faixa = faixaMargem(r?.margem ?? null);
+          return (
+            <li key={p.id} className="rounded-2xl border border-[#efe6e6] p-4">
+              <p className="font-semibold leading-snug">{p.name}</p>
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                <div><dt className="text-gray-500">Preço</dt><dd>{p.price == null ? "—" : formatarPreco(p.price)}</dd></div>
+                <div><dt className="text-gray-500">Custo</dt><dd>{p.custo == null ? "—" : formatarPreco(p.custo)}</dd></div>
+                <div><dt className="text-gray-500">Lucro</dt><dd>{r ? formatarPreco(r.lucro) : "—"}</dd></div>
+              </dl>
+              <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${faixa.cor}`}>
+                {r ? `Margem ${formatarPercentual(r.margem)} (${faixa.rotulo.toLowerCase()})` : faixa.rotulo}
+              </span>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link href={"/admin/products/edit/" + p.id} className="btn-primary">
+                  <Pencil className="h-4 w-4" /> Editar
+                </Link>
+                <Link href={"/admin/products/delete/" + p.id} className="btn-red">
+                  <Trash2 className="h-4 w-4" /> Excluir
+                </Link>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-4 hidden overflow-x-auto md:block">
         <table className="basic min-w-[40rem]">
           <thead>
             <tr>

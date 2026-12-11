@@ -121,7 +121,7 @@ export default function Categories() {
         {editedCategory ? `Editar categoria : ${editedCategory.name}` : 'Criar nova categoria'}
       </label>
       <form onSubmit={saveCategory}>
-        <div className="flex gap-1">
+        <div className="flex flex-col sm:flex-row sm:gap-2">
           <input
             type="text"
             placeholder={'Nome da Categoria'}
@@ -184,7 +184,7 @@ export default function Categories() {
               Cancelar
             </button>
           )}
-          <button type="submit" className="btn-primary py-1">
+          <button type="submit" className="btn-primary">
             Salvar
           </button>
         </div>
@@ -207,10 +207,11 @@ export default function Categories() {
                 <tr key={category.id}>
                   <td>{category.name}</td>
                   <td>{parentCategory ? parentCategory.name : ''}</td>
-                  <td className="">
+                  <td>
+                    <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => editCategory(category)}
-                      className="btn-primary btn-category"
+                      className="btn-primary btn-category !mr-0"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -231,7 +232,7 @@ export default function Categories() {
 
                     <button
                       onClick={() => deleteCategory(category)}
-                      className="btn-primary btn-category"
+                      className="btn-primary btn-category !mr-0"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -249,6 +250,7 @@ export default function Categories() {
                       </svg>
                       Deletar
                     </button>
+                    </div>
                   </td>
                 </tr>
               )

@@ -32,7 +32,7 @@ export default function Home() {
       <InterruptorLoja />
       <Notificacoes />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
         {atalhos.map(({ href, rotulo, Icone }) => (
           <Link key={href} href={href} className="flex items-center gap-4 rounded-2xl border border-[#efe6e6] p-4 transition hover:border-[#e4b3ae] hover:bg-[#fbf5f4]">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#f9e3e6]">

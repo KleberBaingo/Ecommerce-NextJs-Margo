@@ -132,4 +132,5 @@ Mudar uma variável na Vercel só vale depois de publicar de novo.
 - **Datas e horas** sempre pelas funções de `src/lib/entrega.js` e `src/lib/periodos.js`, que usam o horário de Brasília.
 - **Cache:** a loja, a sacola e as rotas de pedidos e da conta respondem com `no-store`, porque mudam a cada minuto (estoque, situação da loja).
 - **iPhone:** notificações só funcionam com o site adicionado à Tela de Início.
+- **web-push 4** só tem exportações nomeadas: importar com `import * as webpush from "web-push"`. Para testar localmente com os avisos ligados, gere chaves de teste com `generateVAPIDKeys()` e ponha no `.env.local`.
 - **Layout:** conferir cada tela em celular pequeno (360px), celular (390px), tablet (820px) e notebook (1366px). No painel, campos e botões têm pelo menos 44px de altura.

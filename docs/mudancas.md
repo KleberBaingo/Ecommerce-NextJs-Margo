@@ -6,6 +6,7 @@ Uma linha por PR, do mais novo para o mais antigo: o que entrou, mudou ou saiu. 
 
 | PR | Data | O que mudou |
 |---|---|---|
+| #27 | 15/12/2026 | Correção urgente: nenhum pedido era registrado ("Não foi possível registrar o pedido"). A biblioteca de avisos (web-push 4) era importada do jeito antigo e quebrava a criação do pedido sempre que as chaves de aviso estavam configuradas. Agora a importação está certa e uma falha nos avisos nunca impede um pedido. |
 | #26 | 15/12/2026 | Loja: busca no cardápio (nome e descrição, sem acentos), seção "Os mais pedidos" com selo nos cartões, sacola conferida com o cardápio atual (nome, preço e foto; aviso e botão para bolo que saiu do cardápio) e WhatsApp formatado enquanto se digita na sacola e no perfil. |
 | #25 | 15/12/2026 | Painel de gestão refeito. Produtos: números no topo, busca, filtros, lista por categoria com foto e o novo interruptor "No cardápio" (tira o bolo da loja sem apagar; migração `produtos_ativo`). Tela de excluir sugere tirar do cardápio. Financeiro: período e números no topo e ranking "Mais vendidos" por lucro, vendas ou quantidade. Configurações: blocos, prévia de como a loja mostra, "Testar Pix" com QR de R$ 1,00 e barra de salvar. |
 | #24 | 15/12/2026 | Painel do dia a dia refeito. Início: resumo da próxima entrega e lista "Para fazer agora". Pedidos: números no topo, busca, filtros por situação, lista de produção ao lado (recolhida no celular), ordem por prioridade, botão para cobrar o Pix no WhatsApp com mensagem pronta e mensagens de confirmação. Entregas: andamento com barra, busca automática ao digitar o código e pedidos separados por setor. Etiquetas: opções no topo e ordem por setor. Peças visuais em comum em `components/admin/ui.js`. |
@@ -33,6 +34,7 @@ Uma linha por PR, do mais novo para o mais antigo: o que entrou, mudou ou saiu. 
 
 | Data | O que mudou |
 |---|---|
+| 15/12/2026 | raynarajobs@gmail.com incluída como administradora (`ADMIN_EMAILS` na Vercel). |
 | 11/12/2026 | baingo.karen@gmail.com incluída como administradora (`ADMIN_EMAILS` na Vercel). |
 | 11/12/2026 | Ilustrações de teste para os 30 bolos, guardadas na pasta de cada produto no Storage (`<id>/ilustracao.jpg`). Podem ser trocadas por fotos reais no painel. |
 | 10/12/2026 | Custos de teste para todos os produtos e histórico de vendas de teste de 2026 (pedidos com a observação `[TESTE] histórico 2026`), para testar o financeiro. |

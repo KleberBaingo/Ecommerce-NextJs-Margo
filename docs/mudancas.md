@@ -6,6 +6,7 @@ Uma linha por PR, do mais novo para o mais antigo: o que entrou, mudou ou saiu. 
 
 | PR | Data | O que mudou |
 |---|---|---|
+| #22 | 15/12/2026 | Tela de Estoque refeita: fases da semana, números do dia, filtros, lista por categoria com foto, botões − e +, atalhos para igualar aos pedidos e barra de salvar. Tela do produto refeita: fotos grandes com arrastar e soltar, preço e custo com barra de margem, prévia de como o bolo aparece na loja e barra de salvar. |
 | #21 | 11/12/2026 | Documentação completa em `docs/` (loja, painel, regras, parte técnica e este registro), README novo, `CLAUDE.md` com a regra de atualizar a documentação em todo PR, modelo de PR e chaves das notificações no `.env.example`. |
 | #20 | 11/12/2026 | Layout revisado em notebook, tablet e celular: janela do produto com foto ao lado no computador e botão de adicionar sempre visível; campos e botões do painel com 44px; estoque e produtos legíveis no celular; categorias, filtro de Pedidos, tela de login e atalhos ajustados; menu da loja sem quebrar no tablet; sacola em duas colunas só em tela grande. |
 | #19 | 10/12/2026 | A loja e a sacola se atualizam sozinhas quando a situação muda (pronta entrega, estoque, loja fechada); rota `/api/loja/situacao`; página inicial e sacola sem cache. |

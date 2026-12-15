@@ -71,7 +71,7 @@ Todas passam por `adminRoute` (`src/lib/adminApi.js`), que confere a sessão e s
 |---|---|---|
 | `/api/admin/pedidos` | GET, PUT | Pedidos de uma data de entrega; muda o status (ao marcar como pago, gera o código de entrega). Não devolve o código de entrega |
 | `/api/admin/entregas` | GET, POST, PUT | Pedidos pagos a entregar; busca pelo código; conclui se o código bater |
-| `/api/admin/estoque` | GET, PUT | Produzido, pedido e sobra por bolo; salva as quantidades |
+| `/api/admin/estoque` | GET, PUT | Produzido, pedido e sobra por bolo, com foto e categoria; salva as quantidades (0 ou vazio tira do estoque) |
 | `/api/admin/products` | POST, PUT, DELETE | Cria, edita e exclui produtos (com preço e custo) |
 | `/api/admin/categories` | POST, PUT, DELETE | Cria, edita e exclui categorias |
 | `/api/admin/images` | GET, POST, DELETE | Lista as fotos de um produto, gera um link de envio de uso único e apaga fotos |

@@ -14,20 +14,24 @@ export default adminRoute({
   // Produtos com o que foi produzido, o que já foi pedido e o que sobra, para uma entrega
   async GET(req, res, db) {
     const data = await dataAlvo(req, db);
-    const [{ data: produtos, error }, { data: config }] = await Promise.all([
-      db.from("produtos").select("id, name, price, category").order("name"),
+    const [{ data: produtos, error }, { data: config }, { data: categorias }] = await Promise.all([
+      db.from("produtos").select("id, name, price, category, product_images").order("name"),
       db.from("configuracoes").select("*").eq("id", 1).single(),
+      db.from("categorias").select("id, name").order("name"),
     ]);
     if (error) throw error;
     const { produzido, vendido, disponivel } = await disponivelNaEntrega(data, db);
     return res.status(200).json({
       data,
       config,
+      categorias: categorias || [],
       produtos: produtos
         .filter((p) => p.price != null)
         .map((p) => ({
           id: p.id,
           nome: p.name,
+          foto: p.product_images?.[0] || null,
+          categoria: p.category || null,
           produzido: produzido[p.id] ?? null,
           pedido: vendido[p.id] || 0,
           disponivel: disponivel[p.id] ?? null,

@@ -51,11 +51,18 @@ O código de entrega não aparece no painel: ele precisa vir do cliente, na hora
 
 Para a pronta entrega: depois do prazo normal, a loja vende o que sobrou da produção. Veja [Pronta entrega](regras.md#pronta-entrega).
 
-- Mostra a entrega da semana (ex.: "Entrega sexta, 11 de dezembro"), a explicação das regras e quanto está sobrando no total.
-- Campo de busca por nome.
-- Tabela com cada bolo: **Produzidos** (a Margo digita quantos fez), **Pedidos** (quantos já foram pedidos para essa entrega) e **Sobra** (produzidos − pedidos). Se os pedidos passarem do produzido, aparece "faltam N" em vermelho. No celular, pedidos e sobra aparecem embaixo do nome.
-- **Salvar estoque.** Deixar o campo vazio tira o bolo do estoque.
-- Só aparecem bolos com preço.
+- **Topo:** a data da entrega, a situação agora ("Recebendo pedidos" ou "Pronta entrega agora") e as duas fases da semana (pedidos normais e pronta entrega), com a fase atual marcada. Embaixo, três números: unidades **pedidas**, **produzidas** e **sobrando**.
+- **Aviso de atenção:** se algum bolo tem menos produção do que pedidos, aparece o aviso com o botão **Igualar aos pedidos**, que põe em cada um desses bolos a mesma quantidade dos pedidos.
+- **Busca e filtros:** campo de busca por nome e os filtros Todos, Precisam de atenção, Com pedidos e Sobrando, cada um com a contagem.
+- **Lista por categoria**, na ordem do cardápio. Cada bolo mostra foto, nome, quantos pedidos tem e uma etiqueta de situação:
+  - **Fora do estoque:** sem produção e sem pedidos.
+  - **Informe a produção:** tem pedidos e a produção ainda está em 0.
+  - **Faltam N:** produção menor que os pedidos.
+  - **Tudo vendido:** produção igual aos pedidos.
+  - **Sobram N:** o que vai para a pronta entrega.
+- **Quantidade produzida:** botões − e + (ou tocar no número e digitar). Quando a produção está abaixo dos pedidos, aparece o atalho **Colocar N**, com N igual aos pedidos.
+- **Barra de salvar:** mostra quantos bolos foram alterados, com **Desfazer** e **Salvar estoque**; fica presa embaixo da tela enquanto houver mudança. Se tentar sair da página sem salvar, o navegador avisa.
+- Produção 0 tira o bolo do estoque. Só aparecem bolos com preço.
 
 ## Etiquetas
 
@@ -68,10 +75,14 @@ Para a pronta entrega: depois do prazo normal, a loja vende o que sobrou da prod
 - Aviso de quantos produtos estão sem custo cadastrado (sem custo, o lucro deles não entra no financeiro).
 - Lista com nome, preço, custo, lucro por unidade e a margem com uma faixa de leitura rápida (veja [Margem](regras.md#margem-dos-produtos)). No celular cada produto é um cartão.
 - **Adicionar produto**, **Editar** e **Excluir** (pede confirmação).
-- **Formulário do produto:**
-  - Nome, categoria, descrição, preço de venda e custo por unidade (ingredientes, embalagem e o que mais entrar em cada unidade).
-  - Propriedades da categoria (ex.: peso, sabor), se a categoria ou a categoria-mãe tiverem.
-  - **Fotos:** botão para enviar fotos (até 5 MB cada: PNG, JPG, WebP, GIF ou AVIF), arrastar para mudar a ordem (a primeira é a foto principal) e remover.
+- **Tela do produto** (novo ou editar), com o botão **Produtos** para voltar:
+  - **Fotos:** a primeira aparece grande, com o selo "Foto principal" (é a do cardápio). Arraste para mudar a ordem e toque no × para remover. Para enviar, toque na área pontilhada ou arraste as fotos do computador para ela (JPG, PNG, WebP, GIF ou AVIF, até 5 MB cada).
+  - **Informações:** nome e descrição (a descrição aparece quando o cliente abre o bolo).
+  - **Preço e custo:** preço de venda e custo por unidade (ingredientes, embalagem e o que mais entrar em cada unidade), com o lucro por unidade, a margem e uma barra colorida pela faixa da margem.
+  - **Categoria:** em que seção do cardápio o bolo aparece. Se a categoria tiver propriedades (ex.: peso, sabor), elas aparecem aqui.
+  - **Como aparece na loja:** prévia do cartão do bolo no cardápio, que muda enquanto se digita. Avisa se o bolo está sem preço.
+  - **Excluir produto** (só ao editar).
+  - **Barra de salvar** presa embaixo, com **Cancelar** e **Criar produto** / **Salvar produto**.
 - Produto sem preço não aparece na loja.
 
 ## Financeiro

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { ReactSortable } from 'react-sortablejs'
@@ -21,7 +21,6 @@ export default function ProductForm({
   custo: existingCusto,
   product_images: existingProductImages,
   category: assignedCategory,
-  productProperties: assignedProperties,
 }) {
   // Produto novo ganha o id já na abertura do formulário, assim as fotos
   // podem ser enviadas para a pasta certa antes de o produto ser salvo.
@@ -31,7 +30,6 @@ export default function ProductForm({
   const [name, setName] = useState(existingName || '')
   const [description, setDescription] = useState(existingDescription || '')
   const [category, setCategory] = useState(assignedCategory || '')
-  const [productProperties, setProductProperties] = useState(assignedProperties || {})
   const [price, setPrice] = useState(existingPrice ?? '')
   const [custo, setCusto] = useState(existingCusto ?? '')
   const [images, setImages] = useState([])
@@ -60,7 +58,7 @@ export default function ProductForm({
 
     // A ordem das fotos é a ordem em que estão na tela (arrastáveis).
     const product_images = images.map(imageUrl)
-    const fields = { name: name.trim(), description, price, custo, product_images, category, productProperties }
+    const fields = { name: name.trim(), description, price, custo, product_images, category }
 
     try {
       await adminFetch('/api/admin/products', {
@@ -145,21 +143,6 @@ export default function ProductForm({
       return [...files].sort((a, b) => position(a) - position(b))
     })
   }
-
-  function setProductProp(propName, value) {
-    setProductProperties((prev) => ({ ...prev, [propName]: value }))
-  }
-
-  // Junta as propriedades da categoria escolhida e das categorias-pai
-  const propertiesToFill = useMemo(() => {
-    const lista = []
-    let catInfo = category ? categories.find((c) => c.id === category) : null
-    while (catInfo) {
-      lista.push(...(catInfo.properties || []))
-      catInfo = catInfo.parentCategory ? categories.find((c) => c.id === catInfo.parentCategory) : null
-    }
-    return lista
-  }, [category, categories])
 
   const nomeCategoria = categories.find((c) => c.id === category)?.name
   const fotoPrincipal = images[0] ? imageUrl(images[0]) : null
@@ -282,19 +265,6 @@ export default function ProductForm({
               ))}
             </select>
             <p className="text-sm text-[#85695e]">Define em que seção do cardápio o bolo aparece.</p>
-            {propertiesToFill.map((p) => (
-              <div key={p.name} className="mt-3">
-                <label htmlFor={`prop-${p.name}`}>{p.name[0].toUpperCase() + p.name.substring(1)}</label>
-                <select id={`prop-${p.name}`} value={productProperties[p.name] || ''} onChange={(ev) => setProductProp(p.name, ev.target.value)}>
-                  <option value="">Não informar</option>
-                  {p.values.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
           </Bloco>
 
           {/* Como fica na loja */}

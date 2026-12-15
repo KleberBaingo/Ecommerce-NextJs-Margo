@@ -79,7 +79,7 @@ Para a pronta entrega: depois do prazo normal, a loja vende o que sobrou da prod
   - **Fotos:** a primeira aparece grande, com o selo "Foto principal" (é a do cardápio). Arraste para mudar a ordem e toque no × para remover. Para enviar, toque na área pontilhada ou arraste as fotos do computador para ela (JPG, PNG, WebP, GIF ou AVIF, até 5 MB cada).
   - **Informações:** nome e descrição (a descrição aparece quando o cliente abre o bolo).
   - **Preço e custo:** preço de venda e custo por unidade (ingredientes, embalagem e o que mais entrar em cada unidade), com o lucro por unidade, a margem e uma barra colorida pela faixa da margem.
-  - **Categoria:** em que seção do cardápio o bolo aparece. Se a categoria tiver propriedades (ex.: peso, sabor), elas aparecem aqui.
+  - **Categoria:** em que seção do cardápio o bolo aparece.
   - **Como aparece na loja:** prévia do cartão do bolo no cardápio, que muda enquanto se digita. Avisa se o bolo está sem preço.
   - **Excluir produto** (só ao editar).
   - **Barra de salvar** presa embaixo, com **Cancelar** e **Criar produto** / **Salvar produto**.
@@ -97,9 +97,10 @@ As regras das contas estão em [Contas do financeiro](regras.md#contas-do-financ
 
 ## Categorias
 
-- Criar, editar e excluir categorias.
-- Cada categoria pode ter uma **categoria-mãe** (ex.: "Bolo de Pote" dentro de "Bolos") e **propriedades** com valores (ex.: sabor: morango, chocolate). As propriedades aparecem no formulário dos produtos daquela categoria.
-- Na loja, cada categoria principal vira uma seção do cardápio, e as subcategorias entram nela.
+- Cada categoria tem só um nome e vira uma seção do cardápio, em ordem alfabética.
+- **Nova categoria:** campo com o nome e o botão **Criar** (até 60 letras).
+- **Lista:** cada categoria com a foto de um bolo dela e quantos bolos tem, e os botões **Renomear** (edita o nome ali mesmo) e **Excluir** (pede confirmação).
+- Só dá para excluir uma categoria sem bolos: antes, mude os bolos de categoria na tela de cada produto.
 
 ## Configurações
 

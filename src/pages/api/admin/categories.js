@@ -1,27 +1,17 @@
 import { adminRoute, isUuid } from "@/lib/adminApi";
 
-function categoryFields(body) {
-  if (!body.name || !String(body.name).trim()) throw new Error("A categoria precisa de um nome.");
-  const properties = Array.isArray(body.properties) ? body.properties : [];
-  return {
-    name: String(body.name).trim(),
-    parentCategory: isUuid(body.parentCategory) ? body.parentCategory : "",
-    properties: properties
-      .filter((p) => p && String(p.name || "").trim())
-      .map((p) => ({
-        name: String(p.name).trim(),
-        values: (Array.isArray(p.values) ? p.values : String(p.values || "").split(","))
-          .map((v) => String(v).trim())
-          .filter(Boolean),
-      })),
-  };
+function nomeDaCategoria(body) {
+  const name = String(body.name || "").trim();
+  if (!name) throw new Error("A categoria precisa de um nome.");
+  if (name.length > 60) throw new Error("Use um nome com até 60 letras.");
+  return name;
 }
 
 export default adminRoute({
   async POST(req, res, db) {
     const { data, error } = await db
       .from("categorias")
-      .insert(categoryFields(req.body))
+      .insert({ name: nomeDaCategoria(req.body) })
       .select("id")
       .single();
     if (error) throw error;
@@ -31,11 +21,7 @@ export default adminRoute({
   async PUT(req, res, db) {
     const { id } = req.body;
     if (!isUuid(id)) return res.status(400).json({ error: "id inválido." });
-    const fields = categoryFields(req.body);
-    if (fields.parentCategory === id) {
-      return res.status(400).json({ error: "Uma categoria não pode ser pai dela mesma." });
-    }
-    const { error } = await db.from("categorias").update(fields).eq("id", id);
+    const { error } = await db.from("categorias").update({ name: nomeDaCategoria(req.body) }).eq("id", id);
     if (error) throw error;
     return res.status(200).json({ id });
   },
@@ -43,6 +29,17 @@ export default adminRoute({
   async DELETE(req, res, db) {
     const { id } = req.query;
     if (!isUuid(id)) return res.status(400).json({ error: "id inválido." });
+    // Categoria com bolos não pode ser apagada: os bolos sumiriam da seção certa do cardápio
+    const { count, error: erroContagem } = await db
+      .from("produtos")
+      .select("id", { count: "exact", head: true })
+      .eq("category", id);
+    if (erroContagem) throw erroContagem;
+    if (count > 0) {
+      return res.status(409).json({
+        error: `Esta categoria tem ${count} ${count === 1 ? "bolo" : "bolos"}. Mude os bolos de categoria antes de excluir.`,
+      });
+    }
     const { error } = await db.from("categorias").delete().eq("id", id);
     if (error) throw error;
     return res.status(200).json({ id });

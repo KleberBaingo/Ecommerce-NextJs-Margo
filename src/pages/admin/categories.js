@@ -1,262 +1,167 @@
-import Layout from '@/components/Layout'
 import { useEffect, useState } from 'react'
+import Swal from 'sweetalert2'
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
+import Layout from '@/components/Layout'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/adminClient'
-import Swal from 'sweetalert2'
-import withReactContent from 'sweetalert2-react-content'
 
-export default function Categories() {
-  const [editedCategory, setEditedCategory] = useState(null)
-  const [name, setName] = useState('')
-  const [parentCategory, setParentCategory] = useState('')
-  const [categories, setCategories] = useState([])
-  const [properties, setProperties] = useState([])
+export default function Categorias() {
+  const [categorias, setCategorias] = useState(null)
+  const [produtos, setProdutos] = useState([])
+  const [nova, setNova] = useState('')
+  const [editando, setEditando] = useState(null) // { id, nome }
+  const [msg, setMsg] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
 
-  const MySwal = withReactContent(Swal)
-
+  async function carregar() {
+    const [{ data: cats, error }, { data: prods }] = await Promise.all([
+      supabase.from('categorias').select('id, name').order('name'),
+      supabase.from('produtos').select('id, name, category, product_images'),
+    ])
+    if (error) return setMsg({ erro: true, texto: 'Não foi possível carregar as categorias: ' + error.message })
+    setCategorias(cats)
+    setProdutos(prods || [])
+  }
   useEffect(() => {
-    getCategories()
+    carregar()
   }, [])
 
-  async function getCategories() {
-    const { data, error } = await supabase.from('categorias').select('*')
-
-    if (data != null) {
-      setCategories(data.sort((a, b) => a.id.localeCompare(b.id)))
-    } else {
-      alert(error.message)
-    }
-  }
-
-  function resetForm() {
-    setEditedCategory(null)
-    setName('')
-    setParentCategory('')
-    setProperties([])
-  }
-
-  async function saveCategory(ev) {
-    ev.preventDefault()
+  async function enviar(acao, corpo, sucesso) {
+    setOcupado(true)
+    setMsg(null)
     try {
-      await adminFetch('/api/admin/categories', {
-        method: editedCategory ? 'PUT' : 'POST',
-        body: { id: editedCategory?.id, name, parentCategory, properties },
+      await adminFetch('/api/admin/categories' + (acao === 'DELETE' ? `?id=${corpo.id}` : ''), {
+        method: acao,
+        body: acao === 'DELETE' ? undefined : corpo,
       })
-      resetForm()
-      getCategories()
-    } catch (error) {
-      console.error('Erro ao salvar categoria:', error)
-      MySwal.fire({ icon: 'error', title: 'Não foi possível salvar', text: error.message })
+      await carregar()
+      setMsg({ texto: sucesso })
+      return true
+    } catch (e) {
+      setMsg({ erro: true, texto: e.message })
+      return false
+    } finally {
+      setOcupado(false)
     }
   }
 
-  function editCategory(category) {
-    setEditedCategory(category)
-    setName(category.name)
-    setParentCategory(category.parentCategory || '')
-    setProperties(
-      (category.properties || []).map(({ name, values }) => ({
-        name,
-        values: (values || []).join(','),
-      }))
-    )
+  async function criar(ev) {
+    ev.preventDefault()
+    if (await enviar('POST', { name: nova }, `Categoria "${nova.trim()}" criada.`)) setNova('')
   }
 
-  async function deleteCategory(ev) {
-    MySwal.fire({
-      title: `Você quer deletar a categoria: ${ev.name}?`,
+  async function renomear(ev) {
+    ev.preventDefault()
+    if (await enviar('PUT', { id: editando.id, name: editando.nome }, 'Nome salvo.')) setEditando(null)
+  }
+
+  async function excluir(c) {
+    const r = await Swal.fire({
+      title: `Excluir a categoria "${c.name}"?`,
       showCancelButton: true,
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: 'red',
-      confirmButtonText: 'Sim, Deletar!',
+      confirmButtonText: 'Excluir',
+      confirmButtonColor: '#9b1c1c',
       reverseButtons: true,
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          await adminFetch(`/api/admin/categories?id=${ev.id}`, { method: 'DELETE' })
-          setCategories((current) => current.filter((category) => category.id !== ev.id))
-        } catch (error) {
-          console.error('Erro ao deletar categoria:', error)
-          MySwal.fire({ icon: 'error', title: 'Não foi possível deletar', text: error.message })
-        }
-      }
     })
+    if (r.isConfirmed) enviar('DELETE', { id: c.id }, `Categoria "${c.name}" excluída.`)
   }
 
-  function addProperty() {
-    setProperties((prev) => {
-      return [...prev, { name: '', values: '' }]
-    })
-  }
-
-  function handlePropertyNameChange(index, property, newName) {
-    setProperties((prev) => {
-      const properties = [...prev]
-      properties[index].name = newName
-      return properties
-    })
-  }
-
-  function handlePropertyValuesChange(index, property, newValues) {
-    setProperties((prev) => {
-      const properties = [...prev]
-      properties[index].values = newValues
-      return properties
-    })
-  }
-
-  function removePoperty(indexToRemove) {
-    setProperties((prev) => {
-      const newProperties = [...prev].filter((p, pIndex) => {
-        return pIndex !== indexToRemove
-      })
-      return newProperties
-    })
-  }
+  const bolosDe = (id) => produtos.filter((p) => p.category === id)
 
   return (
     <Layout>
       <h1>Categorias</h1>
-      <label>
-        {editedCategory ? `Editar categoria : ${editedCategory.name}` : 'Criar nova categoria'}
-      </label>
-      <form onSubmit={saveCategory}>
-        <div className="flex flex-col sm:flex-row sm:gap-2">
-          <input
-            type="text"
-            placeholder={'Nome da Categoria'}
-            onChange={(ev) => setName(ev.target.value)}
-            value={name}
-          />
-          <select onChange={(ev) => setParentCategory(ev.target.value)} value={parentCategory}>
-            <option value="">sem categoria pai</option>
-            {categories.length > 0 &&
-              categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {' '}
-                  {category.name}
-                </option>
-              ))}
-          </select>
-        </div>
-        <div className="mb-2">
-          <label className="block">Propriedades</label>
-          <button type="button" onClick={addProperty} className="btn-default text-sm mb-2">
-            Adicionar propriedade
-          </button>
-          {properties.length > 0 &&
-            properties.map((property, index) => (
-              <div key={index} className="flex gap-1 mb-2">
-                <input
-                  type="text"
-                  className="mb-0"
-                  value={property.name}
-                  onChange={(ev) => handlePropertyNameChange(index, property, ev.target.value)}
-                  placeholder="Propriedade(sabor, tamanho)"
-                />
-                <input
-                  type="text"
-                  className="mb-0"
-                  value={property.values}
-                  onChange={(ev) => handlePropertyValuesChange(index, property, ev.target.value)}
-                  placeholder="valores separados por virgula"
-                />
-                <button onClick={() => removePoperty(index)} type="button" className="btn-default">
-                  Remover
-                </button>
-              </div>
-            ))}
-        </div>
+      <p className="-mt-2 mb-5 max-w-2xl text-[#85695e]">
+        Cada categoria vira uma seção do cardápio, em ordem alfabética. Para mudar um bolo de categoria, abra o bolo em Produtos.
+      </p>
 
-        <div className="flex gap-1">
-          {editedCategory && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditedCategory(null)
-                setName('')
-                setParentCategory('')
-                setProperties([])
-              }}
-              className="btn-default"
-            >
-              {' '}
-              Cancelar
-            </button>
-          )}
-          <button type="submit" className="btn-primary">
-            Salvar
-          </button>
+      <form onSubmit={criar} className="flex max-w-2xl flex-col gap-2 rounded-3xl bg-[#f9e3e6] p-4 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <label htmlFor="nova">Nova categoria</label>
+          <input id="nova" className="!mb-0" placeholder="Ex.: Tortas" value={nova} onChange={(e) => setNova(e.target.value)} maxLength={60} required />
         </div>
+        <button type="submit" className="btn-primary" disabled={ocupado || !nova.trim()}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> Criar
+        </button>
       </form>
-      {!editedCategory && (
-        <table className="basic mt-4">
-          <thead>
-            <tr>
-              <td> Nome categoria</td>
-              <td> Categoria pai</td>
-              <td>Funções</td>
-            </tr>
-          </thead>
-          <tbody>
-            {categories.map((category) => {
-              // encontra a categoria pai correspondente ao id da categoria atual
-              const parentCategory = categories.find((cat) => cat.id === category.parentCategory)
 
-              return (
-                <tr key={category.id}>
-                  <td>{category.name}</td>
-                  <td>{parentCategory ? parentCategory.name : ''}</td>
-                  <td>
-                    <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => editCategory(category)}
-                      className="btn-primary btn-category !mr-0"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth="1.5"
-                        stroke="currentColor"
-                        className="w-4 h-4"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
-                        />
-                      </svg>
-                      Editar
-                    </button>
+      {msg && (
+        <p role="status" className={`mt-4 max-w-2xl rounded-2xl p-3 ${msg.erro ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-900'}`}>
+          {msg.texto}
+        </p>
+      )}
 
+      {!categorias && !msg && <p className="mt-6 text-gray-500">Carregando...</p>}
+
+      <ul className="mt-6 grid max-w-2xl gap-3">
+        {categorias?.map((c) => {
+          const bolos = bolosDe(c.id)
+          const foto = bolos.find((b) => b.product_images?.length)?.product_images[0]
+          const emEdicao = editando?.id === c.id
+          return (
+            <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#efe6e6] bg-white p-3">
+              {foto ? (
+                <img src={foto} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+              ) : (
+                <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#f8d4d9] text-xl font-bold text-[#b4234f]" aria-hidden="true">
+                  {c.name[0]}
+                </div>
+              )}
+
+              {emEdicao ? (
+                <form onSubmit={renomear} className="flex min-w-0 flex-1 items-center gap-2">
+                  <label htmlFor={`nome-${c.id}`} className="sr-only">Nome da categoria</label>
+                  <input
+                    id={`nome-${c.id}`}
+                    className="!mb-0 min-w-0 flex-1"
+                    value={editando.nome}
+                    onChange={(e) => setEditando({ ...editando, nome: e.target.value })}
+                    maxLength={60}
+                    autoFocus
+                    required
+                  />
+                  <button type="submit" className="btn-primary !px-3" disabled={ocupado} aria-label="Salvar nome">
+                    <Check className="h-5 w-5" />
+                  </button>
+                  <button type="button" className="grid h-11 w-11 place-items-center rounded-xl bg-[#f6efee]" onClick={() => setEditando(null)} aria-label="Cancelar">
+                    <X className="h-5 w-5" />
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{c.name}</p>
+                    <p className="text-sm text-[#85695e]">
+                      {bolos.length === 0 ? 'Nenhum bolo' : `${bolos.length} ${bolos.length === 1 ? 'bolo' : 'bolos'}`}
+                    </p>
+                  </div>
+                  <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                     <button
-                      onClick={() => deleteCategory(category)}
-                      className="btn-primary btn-category !mr-0"
+                      type="button"
+                      className="inline-flex min-h-[2.75rem] items-center justify-center gap-1.5 rounded-xl bg-[#f6efee] px-3 text-sm font-semibold"
+                      onClick={() => setEditando({ id: c.id, nome: c.name })}
                     >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="w-4 h-4"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
-                        />
-                      </svg>
-                      Deletar
+                      <Pencil className="h-4 w-4" aria-hidden="true" /> Renomear
                     </button>
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-[2.75rem] items-center justify-center gap-1.5 rounded-xl border border-[#f1cfcf] px-3 text-sm font-semibold text-[#9b1c1c] disabled:cursor-not-allowed disabled:opacity-40"
+                      onClick={() => excluir(c)}
+                      disabled={bolos.length > 0}
+                      title={bolos.length > 0 ? 'Mude os bolos de categoria antes de excluir' : undefined}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" /> Excluir
+                    </button>
+                  </div>
+                </>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {categorias?.some((c) => bolosDe(c.id).length) && (
+        <p className="mt-3 max-w-2xl text-sm text-[#85695e]">Só dá para excluir uma categoria sem bolos.</p>
       )}
     </Layout>
   )

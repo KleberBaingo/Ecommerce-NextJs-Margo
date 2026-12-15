@@ -28,28 +28,14 @@ export async function getServerSideProps({ res }) {
   };
 }
 
-// Agrupa os produtos pela categoria principal (Bolo de Pote entra em Bolos)
+// Uma seção do cardápio por categoria, na ordem das categorias
 function montarSecoes(produtos, categorias) {
-  const porId = Object.fromEntries(categorias.map((c) => [c.id, c]));
-  const raizDe = (id) => {
-    let atual = porId[id];
-    const vistos = new Set();
-    while (atual?.parentCategory && porId[atual.parentCategory] && !vistos.has(atual.id)) {
-      vistos.add(atual.id);
-      atual = porId[atual.parentCategory];
-    }
-    return atual?.id || "outros";
-  };
-  const grupos = new Map();
-  for (const p of produtos) {
-    const r = raizDe(p.category);
-    if (!grupos.has(r)) grupos.set(r, []);
-    grupos.get(r).push(p);
-  }
+  const ids = new Set(categorias.map((c) => c.id));
   const secoes = categorias
-    .filter((c) => grupos.has(c.id))
-    .map((c) => ({ id: c.id, nome: c.name, produtos: grupos.get(c.id) }));
-  if (grupos.has("outros")) secoes.push({ id: "outros", nome: "Outros", produtos: grupos.get("outros") });
+    .map((c) => ({ id: c.id, nome: c.name, produtos: produtos.filter((p) => p.category === c.id) }))
+    .filter((s) => s.produtos.length);
+  const outros = produtos.filter((p) => !ids.has(p.category));
+  if (outros.length) secoes.push({ id: "outros", nome: "Outros", produtos: outros });
   return secoes;
 }
 
@@ -298,7 +284,6 @@ function DetalheProduto({ produto, categoria, podePedir, maximo = 50, onFechar, 
   const [qtd, setQtd] = useState(1);
   const fechar = useRef(null);
   const fotos = produto.product_images?.length ? produto.product_images : [null];
-  const props = Object.entries(produto.productProperties || {}).filter(([, v]) => v);
 
   useEffect(() => {
     fechar.current?.focus();
@@ -349,16 +334,6 @@ function DetalheProduto({ produto, categoria, podePedir, maximo = 50, onFechar, 
             {formatarPreco(produto.price)}
           </p>
           {produto.description && <p className="mt-4 text-[1.05rem] leading-relaxed">{produto.description}</p>}
-          {props.length > 0 && (
-            <dl className="mt-4 flex flex-wrap gap-2">
-              {props.map(([k, v]) => (
-                <div key={k} className="rounded-full px-3 py-1" style={{ background: "var(--fundo)", border: "1px solid var(--linha)" }}>
-                  <dt className="inline capitalize">{k}: </dt>
-                  <dd className="inline font-semibold">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
 
         </div>
         {podePedir && (

@@ -17,7 +17,6 @@ function productFields(body) {
     custo,
     product_images: Array.isArray(body.product_images) ? body.product_images : [],
     category: body.category || null,
-    productProperties: body.productProperties || {},
   };
 }
 

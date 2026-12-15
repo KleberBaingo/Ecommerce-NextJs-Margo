@@ -22,7 +22,7 @@ export default function PedirDeNovo({ itens, className = "" }) {
       setOcupado(false);
       return;
     }
-    const atuais = Object.fromEntries((data || []).filter((p) => p.price != null).map((p) => [p.id, p]));
+    const atuais = Object.fromEntries((data || []).filter((p) => p.price != null && p.ativo !== false).map((p) => [p.id, p]));
     const fora = itens.filter((i) => !atuais[i.id]).map((i) => i.nome);
     for (const i of itens) if (atuais[i.id]) carrinho.adicionar(atuais[i.id], i.quantidade);
     if (fora.length && fora.length === itens.length) {

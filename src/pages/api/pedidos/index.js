@@ -90,13 +90,13 @@ export default async function handler(req, res) {
 
     const { data: produtos, error } = await supabaseAdmin
       .from("produtos")
-      .select("id, name, price, custo")
+      .select("id, name, price, custo, ativo")
       .in("id", [...quantidades.keys()]);
     if (error) throw error;
 
     const itens = [];
     for (const p of produtos) {
-      if (p.price == null) continue;
+      if (p.price == null || p.ativo === false) continue;
       const quantidade = quantidades.get(p.id);
       itens.push({
         id: p.id,

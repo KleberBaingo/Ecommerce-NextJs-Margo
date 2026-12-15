@@ -21,6 +21,7 @@ export default function ProductForm({
   custo: existingCusto,
   product_images: existingProductImages,
   category: assignedCategory,
+  ativo: existingAtivo,
 }) {
   // Produto novo ganha o id já na abertura do formulário, assim as fotos
   // podem ser enviadas para a pasta certa antes de o produto ser salvo.
@@ -32,6 +33,7 @@ export default function ProductForm({
   const [category, setCategory] = useState(assignedCategory || '')
   const [price, setPrice] = useState(existingPrice ?? '')
   const [custo, setCusto] = useState(existingCusto ?? '')
+  const [ativo, setAtivo] = useState(existingAtivo !== false)
   const [images, setImages] = useState([])
   const [isUploading, setIsUploading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -58,7 +60,7 @@ export default function ProductForm({
 
     // A ordem das fotos é a ordem em que estão na tela (arrastáveis).
     const product_images = images.map(imageUrl)
-    const fields = { name: name.trim(), description, price, custo, product_images, category }
+    const fields = { name: name.trim(), description, price, custo, product_images, category, ativo }
 
     try {
       await adminFetch('/api/admin/products', {
@@ -253,6 +255,28 @@ export default function ProductForm({
         </div>
 
         <div className="space-y-5 lg:sticky lg:top-4">
+          {/* No cardápio */}
+          <section className="flex items-center gap-3 rounded-3xl border border-[#efe6e6] bg-white p-4 md:p-5">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-semibold text-[#4a2a1f]">No cardápio</h2>
+              <p className="text-sm text-[#85695e]">
+                {ativo ? 'Os clientes veem e podem pedir este bolo.' : 'Fora do cardápio: o bolo não aparece na loja, mas o cadastro continua.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={ativo}
+              aria-label="No cardápio"
+              onClick={() => setAtivo(!ativo)}
+              className="grid min-h-[2.75rem] place-items-center px-1"
+            >
+              <span className={`relative h-7 w-12 rounded-full transition ${ativo ? 'bg-[#2f8a45]' : 'bg-[#d9c9c4]'}`} aria-hidden="true">
+                <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${ativo ? 'left-6' : 'left-1'}`} />
+              </span>
+            </button>
+          </section>
+
           {/* Categoria */}
           <Bloco titulo="Categoria">
             <label htmlFor="categoria" className="sr-only">Categoria</label>

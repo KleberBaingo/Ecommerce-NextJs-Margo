@@ -13,7 +13,7 @@ Não é preciso criar conta para comprar. Entrar com Google é opcional e serve 
 - **Data da entrega:** um botão com o dia (ex.: "sex 18/12").
 - **Atalhos de categoria:** quadrados com foto ("Ver todos" e uma por categoria) que rolam a tela até a seção. Ao rolar, uma barra de categorias fica fixa no topo (no celular).
 - **Aviso da semana:** se a loja tiver um aviso cadastrado (ex.: "Nesta semana tem bolo de pote de Natal!"), ele aparece numa faixa de destaque.
-- **Seções por categoria:** cada categoria mostra seus bolos, em ordem alfabética das categorias. Cada cartão tem foto, nome, preço e o botão **Adicionar**; depois de adicionar, vira um controle de − / quantidade / +.
+- **Seções por categoria:** cada categoria mostra seus bolos, em ordem alfabética das categorias. Bolos fora do cardápio ou sem preço não aparecem. Cada cartão tem foto, nome, preço e o botão **Adicionar**; depois de adicionar, vira um controle de − / quantidade / +.
 - **Pronta entrega:** cada cartão mostra "Restam N unidades" e o + para no limite do estoque.
 - **Janela do produto:** tocar na foto ou no nome abre a janela com todas as fotos (deslizar para ver mais), categoria, preço, descrição, escolha da quantidade e o botão "Adicionar R$ ...". No computador a foto fica à esquerda e as informações à direita; o botão de adicionar fica sempre visível embaixo.
 - **Sacola flutuante (celular):** botão redondo com o número de itens, que leva à sacola.

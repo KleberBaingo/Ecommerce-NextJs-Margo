@@ -72,19 +72,20 @@ Todas passam por `adminRoute` (`src/lib/adminApi.js`), que confere a sessão e s
 | `/api/admin/pedidos` | GET, PUT | Pedidos de uma data de entrega e o nome da loja; muda o status (ao marcar como pago, gera o código de entrega). Não devolve o código de entrega |
 | `/api/admin/entregas` | GET, POST, PUT | Pedidos pagos a entregar e o andamento da entrega do dia (entregues de quantos); busca pelo código; conclui se o código bater |
 | `/api/admin/estoque` | GET, PUT | Produzido, pedido e sobra por bolo, com foto e categoria; salva as quantidades (0 ou vazio tira do estoque) |
-| `/api/admin/products` | POST, PUT, DELETE | Cria, edita e exclui produtos (com preço e custo) |
+| `/api/admin/products` | POST, PUT, PATCH, DELETE | Cria, edita e exclui produtos (com preço, custo e "no cardápio"); o PATCH só liga ou desliga o "no cardápio" |
 | `/api/admin/categories` | POST, PUT, DELETE | Cria, renomeia e exclui categorias (recusa excluir categoria com bolos) |
 | `/api/admin/images` | GET, POST, DELETE | Lista as fotos de um produto, gera um link de envio de uso único e apaga fotos |
 | `/api/admin/configuracoes` | GET, PUT, PATCH | Lê e salva as configurações; o PATCH só abre/fecha a loja |
 | `/api/admin/financeiro` | GET | Totais, fatias do gráfico e vendas por produto de um período |
 | `/api/admin/notificacoes` | POST, DELETE | Inscreve ou remove um aparelho dos avisos |
+| `/api/admin/pix-teste` | POST | Gera um Pix de R$ 1,00 com os dados digitados nas Configurações, para conferir no banco |
 
 ## Banco de dados
 
 | Tabela | O que guarda | Leitura pública? |
 |---|---|---|
 | `categorias` | Nome (as colunas antigas `parentCategory` e `properties` ficam vazias e não são usadas) | Sim |
-| `produtos` | Nome, descrição, preço, custo, fotos (`product_images`, lista de URLs) e categoria (a coluna antiga `productProperties` fica vazia e não é usada) | Sim |
+| `produtos` | Nome, descrição, preço, custo, fotos (`product_images`, lista de URLs), categoria e se está no cardápio (`ativo`) (a coluna antiga `productProperties` fica vazia e não é usada) | Sim |
 | `configuracoes` | Uma linha só: nome da loja, empresa, WhatsApp, Pix, dias e horários, loja aberta, aviso | Sim |
 | `pedidos` | Número, cliente, itens (com nome, preço e custo da hora), total, status, data de entrega, código de entrega, datas de cada mudança, conta do cliente | Não |
 | `clientes` | E-mail (minúsculo), nome, WhatsApp e setor de quem entrou com Google | Não |

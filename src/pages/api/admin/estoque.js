@@ -15,7 +15,7 @@ export default adminRoute({
   async GET(req, res, db) {
     const data = await dataAlvo(req, db);
     const [{ data: produtos, error }, { data: config }, { data: categorias }] = await Promise.all([
-      db.from("produtos").select("id, name, price, category, product_images").order("name"),
+      db.from("produtos").select("id, name, price, category, product_images, ativo").order("name"),
       db.from("configuracoes").select("*").eq("id", 1).single(),
       db.from("categorias").select("id, name").order("name"),
     ]);
@@ -26,7 +26,7 @@ export default adminRoute({
       config,
       categorias: categorias || [],
       produtos: produtos
-        .filter((p) => p.price != null)
+        .filter((p) => p.price != null && p.ativo !== false)
         .map((p) => ({
           id: p.id,
           nome: p.name,

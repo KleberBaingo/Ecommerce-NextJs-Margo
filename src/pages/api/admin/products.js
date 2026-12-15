@@ -17,6 +17,8 @@ function productFields(body) {
     custo,
     product_images: Array.isArray(body.product_images) ? body.product_images : [],
     category: body.category || null,
+    // "No cardápio": só muda quando o formulário manda
+    ...(typeof body.ativo === "boolean" ? { ativo: body.ativo } : {}),
   };
 }
 
@@ -36,6 +38,15 @@ export default adminRoute({
     const { error } = await db.from("produtos").update(productFields(req.body)).eq("id", id);
     if (error) throw error;
     return res.status(200).json({ id });
+  },
+
+  // Tira ou põe o bolo no cardápio, sem mexer no resto
+  async PATCH(req, res, db) {
+    const { id, ativo } = req.body || {};
+    if (!isUuid(id) || typeof ativo !== "boolean") return res.status(400).json({ error: "Dados inválidos." });
+    const { error } = await db.from("produtos").update({ ativo }).eq("id", id);
+    if (error) throw error;
+    return res.status(200).json({ id, ativo });
   },
 
   // Apaga o produto e as fotos dele

@@ -6,7 +6,6 @@ export default function NewProduct() {
   return (
     <Layout>
       <ToastContainer />
-      <h1>Novo Produto</h1>
       <ProductForm />
     </Layout>
   )

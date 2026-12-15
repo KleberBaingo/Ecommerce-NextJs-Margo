@@ -139,11 +139,23 @@ img {
   background: var(--rosa-forte);
 }
 
-.loja .sem-barra {
+.loja .sem-barra,
+.admin .sem-barra {
   scrollbar-width: none;
 }
-.loja .sem-barra::-webkit-scrollbar {
+.loja .sem-barra::-webkit-scrollbar,
+.admin .sem-barra::-webkit-scrollbar {
   display: none;
+}
+
+/* Campo de número sem as setinhas do navegador (os botões − e + fazem esse papel) */
+.admin input[type='number'].sem-setas {
+  -moz-appearance: textfield;
+}
+.admin input[type='number'].sem-setas::-webkit-outer-spin-button,
+.admin input[type='number'].sem-setas::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -29,8 +29,7 @@ export default function editProductPage() {
   return (
     <Layout>
       <ToastContainer />
-      <h1>Editar Produto</h1>
-      {productInfo && <ProductForm id={productInfo.id} {...productInfo} />}
+      {productInfo ? <ProductForm id={productInfo.id} {...productInfo} /> : <p className="text-gray-500">Carregando...</p>}
     </Layout>
   )
 }

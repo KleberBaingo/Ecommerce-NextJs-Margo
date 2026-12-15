@@ -35,9 +35,9 @@ Qualquer um, menos Concluído ──Cancelar──▶ Cancelado
 
 | Status (no banco) | Para o cliente | No painel | Quem muda |
 |---|---|---|---|
-| `aguardando_pagamento` | Aguardando Pix | Aguardando pagamento | Ao criar o pedido |
+| `aguardando_pagamento` | Aguardando Pix | Aguardando Pix | Ao criar o pedido |
 | `pagamento_informado` | Pagamento em análise | Cliente diz que pagou | O cliente, com "Já paguei o Pix" |
-| `pago` | Pagamento confirmado | Pagamento confirmado | A loja, com "Confirmar pagamento" |
+| `pago` | Pagamento confirmado | Pago, a entregar | A loja, com "Confirmar pagamento" |
 | `entregue` | Concluído | Concluído | A loja, com o código de entrega ou "Concluir sem código" |
 | `cancelado` | Cancelado | Cancelado | O cliente (só enquanto aguarda o Pix) ou a loja |
 

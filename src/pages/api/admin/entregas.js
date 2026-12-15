@@ -3,7 +3,7 @@ import { proximaEntrega } from "@/lib/entrega";
 
 const CODIGO = /^\d{4}$/;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
-const COLUNAS = "id, codigo, cliente_nome, cliente_setor, itens, total, data_entrega";
+const COLUNAS = "id, codigo, cliente_nome, cliente_setor, observacao, itens, total, data_entrega";
 
 export default adminRoute({
   // Pedidos pagos que ainda faltam entregar (sem mostrar os códigos)
@@ -18,7 +18,15 @@ export default adminRoute({
       .order("data_entrega")
       .order("codigo");
     if (error) throw error;
-    return res.status(200).json({ data, pendentes });
+    // Andamento da entrega do dia: quantos pedidos pagos já foram entregues
+    const { data: doDia, error: erroDia } = await db
+      .from("pedidos")
+      .select("status")
+      .eq("data_entrega", data || "")
+      .in("status", ["pago", "entregue"]);
+    if (erroDia) throw erroDia;
+    const entregues = doDia.filter((p) => p.status === "entregue").length;
+    return res.status(200).json({ data, pendentes, andamento: { entregues, total: doDia.length } });
   },
 
   // Procura o pedido pago pelo código que o cliente mostrou

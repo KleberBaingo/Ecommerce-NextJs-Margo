@@ -17,35 +17,47 @@ Endereço: https://margo-bolos.vercel.app/admin
 ## Início
 
 - **Abrir/fechar a loja:** cartão "Loja aberta para pedidos" (verde) ou "Loja fechada", com a próxima entrega e o prazo, e o botão **Fechar loja** / **Abrir loja**. Fechada, a loja mostra o cardápio mas não aceita pedidos. Veja [Loja aberta ou fechada](regras.md#loja-aberta-ou-fechada).
+- **Próxima entrega:** a data, o botão **Ver pedidos** e três números: pedidos (com o total de unidades), vendido e recebido.
+- **Para fazer agora:** lista do que precisa de atenção, cada item com a contagem e o link para a tela certa:
+  - clientes que avisaram que pagaram (abre Pedidos já filtrado em "Para conferir");
+  - pedidos esperando o Pix;
+  - pedidos pagos para entregar (abre Entregas);
+  - bolos com produção abaixo dos pedidos (abre Estoque).
+  
+  Sem pendências, aparece "Tudo em dia".
 - **Avisos de pedidos:** liga as notificações neste aparelho ("Ativar neste aparelho"). Com isso, o aparelho recebe um aviso quando entra um pedido novo, quando um cliente avisa que pagou ou quando um cliente cancela. No iPhone, primeiro é preciso adicionar o site à Tela de Início e abrir pelo ícone. Cada aparelho é ativado separadamente.
-- **Atalhos** para todas as telas, com uma linha explicando cada uma.
 - **Lembrete para o grupo da empresa:** duas mensagens prontas para mandar no WhatsApp, com o link da loja:
   - **Prazo da semana:** "os pedidos para sexta, ... vão até quinta, às ...".
   - **Sobrou estoque:** "Sobraram alguns bolos para a entrega de sexta! Dá para pedir até 7h de sexta, enquanto durar o estoque".
   
   O botão **Enviar no WhatsApp** abre o WhatsApp para escolher o grupo.
+- **Atalhos** para todas as telas, só no celular e no tablet (no computador o menu lateral já mostra todas).
 
 ## Pedidos
 
-- **Entrega:** seletor da data de entrega (abre na próxima entrega).
-- **Resumo:** número de pedidos (com quantos aguardam pagamento e quantos têm Pix para conferir), total vendido e quanto já foi pago. Pedidos cancelados não entram.
-- **Lista de produção:** quantas unidades de cada bolo produzir para aquela entrega (todos os pedidos não cancelados).
-- **Pedidos da entrega:** cada pedido com número, nome, setor, WhatsApp (toque para abrir), status, itens, observação e total. Ações conforme o status:
+- **Topo:** a data da entrega (dá para trocar quando há pedidos de outras datas) e quatro números: pedidos (com as unidades), vendido, a receber (aguardando Pix ou em análise) e recebido. Cancelados não entram.
+- **Aviso azul** quando algum cliente avisou que pagou, com o botão **Ver**.
+- **Busca** por nome, setor ou número (ex.: "#4") e **filtros**: Todos, Para conferir (aguardando Pix ou cliente diz que pagou), A entregar, Concluídos e Cancelados, com a contagem de cada um. A tela Início pode abrir Pedidos já com um filtro.
+- **Ordem:** primeiro os clientes que dizem que pagaram, depois os que aguardam o Pix, os pagos, os concluídos e os cancelados.
+- **Lista de produção:** quantas unidades de cada bolo produzir para a entrega (sem os cancelados). No computador fica ao lado dos pedidos; no celular fica recolhida, e abre com um toque.
+- **Cada pedido** mostra número, nome, setor, há quanto tempo foi feito, status, itens, observação em destaque e total. Ações:
 
 | Status | Ações |
 |---|---|
-| Aguardando pagamento / Cliente diz que pagou | **Confirmar pagamento** (gera o código de entrega do cliente) e **Cancelar** |
-| Pagamento confirmado | **Entregar com código** (abre a tela Entregas), **Concluir sem código** (pede confirmação) e **Cancelar** |
-| Concluído | **Desfazer** (volta para pagamento confirmado) |
-| Cancelado | **Desfazer** (volta para aguardando pagamento) |
+| Aguardando Pix | **Cobrar Pix** (abre o WhatsApp do cliente com a mensagem pronta lembrando o Pix), **Confirmar pagamento** (gera o código de entrega) e **Cancelar pedido** |
+| Cliente diz que pagou | **WhatsApp** (pede o comprovante), **Confirmar pagamento** e **Cancelar pedido** |
+| Pago, a entregar | **WhatsApp**, **Entregar com código** (abre Entregas), **Concluir sem código** (pede confirmação) e **Cancelar pedido** |
+| Concluído | **WhatsApp** e **Desfazer** (volta para pago, a entregar) |
+| Cancelado | **WhatsApp** e **Desfazer** (volta para aguardando Pix) |
 
-O código de entrega não aparece no painel: ele precisa vir do cliente, na hora da entrega.
+Depois de cada ação aparece uma mensagem confirmando (ex.: "Pagamento do pedido #2 confirmado. Bruno já vê o código de entrega."). O código de entrega não aparece no painel: ele precisa vir do cliente, na hora da entrega.
 
 ## Entregas
 
-- Campo para digitar o **código de 4 números** que o cliente mostra e botão **Buscar**.
-- Se o código bater com um pedido pago, aparecem o nome, o setor e os itens, com o botão **Confirmar entrega e concluir pedido**. O pedido passa para "Concluído".
-- **Faltam entregar:** lista dos pedidos pagos da entrega (e de entregas anteriores) que ainda não foram concluídos.
+- **Topo:** a data da entrega e o andamento ("2 de 4 entregues", com barra de progresso).
+- **Código do cliente:** campo grande para os 4 números que o cliente mostra. Ao completar os 4 números, a busca é feita sozinha.
+- Se o código bater com um pedido pago, aparece o cartão com nome, setor, itens, observação e valor, e o botão **Confirmar entrega**. O pedido passa para "Concluído" e o campo fica pronto para o próximo código.
+- **Faltam entregar:** pedidos pagos que ainda não foram entregues, **separados por setor**, para facilitar a volta pela empresa. Pedidos de entregas anteriores aparecem com a data em destaque. Sem pendências, aparece "Tudo entregue!".
 
 ## Estoque
 
@@ -67,8 +79,8 @@ Para a pronta entrega: depois do prazo normal, a loja vende o que sobrou da prod
 ## Etiquetas
 
 - Uma etiqueta por pedido, para colar na caixinha: marca, número do pedido, nome, setor, itens, observação e data de entrega.
-- Seletor da data de entrega e a opção **Incluir pedidos ainda sem pagamento confirmado** (por padrão só saem os pagos e concluídos).
-- **Imprimir N etiquetas** abre a impressão do navegador, já formatada (dá para escolher "Salvar como PDF").
+- **Topo:** a data da entrega, o botão **Imprimir N etiquetas**, a **ordem** (por número ou por setor, para separar as caixinhas na ordem da entrega) e a opção **Incluir pedidos ainda sem pagamento confirmado** (por padrão só saem os pagos e concluídos).
+- A impressão abre a janela do navegador, já formatada (dá para escolher "Salvar como PDF").
 
 ## Produtos
 

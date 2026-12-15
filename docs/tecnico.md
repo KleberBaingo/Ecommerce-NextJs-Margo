@@ -23,7 +23,7 @@ src/
     api/              rotas da API (veja abaixo)
   components/
     loja/             peças da loja (AppShell, Carrinho, FotoProduto, Quantidade, status...)
-    admin/            peças do painel (Notificacoes, Lembrete)
+    admin/            peças do painel (ui.js com Topo, Numero, Filtros, Aviso; Notificacoes, Lembrete)
     Layout.js         moldura do painel e tela de login
     adminNav.js       itens do menu do painel
     ProductForm.js    formulário de produto
@@ -69,8 +69,8 @@ Todas passam por `adminRoute` (`src/lib/adminApi.js`), que confere a sessão e s
 
 | Rota | Métodos | O que faz |
 |---|---|---|
-| `/api/admin/pedidos` | GET, PUT | Pedidos de uma data de entrega; muda o status (ao marcar como pago, gera o código de entrega). Não devolve o código de entrega |
-| `/api/admin/entregas` | GET, POST, PUT | Pedidos pagos a entregar; busca pelo código; conclui se o código bater |
+| `/api/admin/pedidos` | GET, PUT | Pedidos de uma data de entrega e o nome da loja; muda o status (ao marcar como pago, gera o código de entrega). Não devolve o código de entrega |
+| `/api/admin/entregas` | GET, POST, PUT | Pedidos pagos a entregar e o andamento da entrega do dia (entregues de quantos); busca pelo código; conclui se o código bater |
 | `/api/admin/estoque` | GET, PUT | Produzido, pedido e sobra por bolo, com foto e categoria; salva as quantidades (0 ou vazio tira do estoque) |
 | `/api/admin/products` | POST, PUT, DELETE | Cria, edita e exclui produtos (com preço e custo) |
 | `/api/admin/categories` | POST, PUT, DELETE | Cria, renomeia e exclui categorias (recusa excluir categoria com bolos) |

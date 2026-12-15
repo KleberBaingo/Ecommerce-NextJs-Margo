@@ -34,7 +34,7 @@ export default adminRoute({
       if (error) throw error;
       pedidos = rows;
     }
-    return res.status(200).json({ data, proxima, datas, pedidos });
+    return res.status(200).json({ data, proxima, datas, pedidos, loja: config?.nome_loja || "Margo Bolos" });
   },
 
   // Muda o status de um pedido

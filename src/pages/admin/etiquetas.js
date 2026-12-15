@@ -3,12 +3,14 @@ import { Printer } from "lucide-react";
 import Layout from "@/components/Layout";
 import { adminFetch } from "@/lib/adminClient";
 import { formatarData } from "@/lib/entrega";
+import { Aviso, Filtros, Topo } from "@/components/admin/ui";
 
 // Etiquetas dos pedidos de uma entrega, para imprimir (ou salvar em PDF)
 export default function Etiquetas() {
   const [dados, setDados] = useState(null);
   const [data, setData] = useState("");
   const [incluirPendentes, setIncluirPendentes] = useState(false);
+  const [ordem, setOrdem] = useState("numero");
   const [erro, setErro] = useState("");
 
   async function carregar(d) {
@@ -24,38 +26,72 @@ export default function Etiquetas() {
     carregar();
   }, []);
 
-  const pedidos = (dados?.pedidos || []).filter((p) =>
-    incluirPendentes ? p.status !== "cancelado" : ["pago", "entregue"].includes(p.status)
-  );
+  const pedidos = (dados?.pedidos || [])
+    .filter((p) => (incluirPendentes ? p.status !== "cancelado" : ["pago", "entregue"].includes(p.status)))
+    .sort((a, b) =>
+      ordem === "setor"
+        ? (a.cliente_setor || "~").localeCompare(b.cliente_setor || "~") || a.cliente_nome.localeCompare(b.cliente_nome)
+        : a.codigo - b.codigo
+    );
 
   return (
     <Layout>
       <div className="no-print">
         <h1>Etiquetas</h1>
-        <p className="text-[#6e5146]">Uma etiqueta por pedido, para colar na caixinha. Na hora de imprimir, escolha “Salvar como PDF” se quiser o arquivo.</p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {dados?.datas?.length > 0 && (
-            <select className="!mb-0 !w-auto py-2" value={data} onChange={(e) => carregar(e.target.value)} aria-label="Entrega">
-              {dados.datas.map((d) => (
-                <option key={d} value={d}>
-                  {formatarData(d)}
-                </option>
-              ))}
-            </select>
-          )}
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={incluirPendentes} onChange={(e) => setIncluirPendentes(e.target.checked)} />
-            Incluir pedidos ainda sem pagamento confirmado
-          </label>
-          <button type="button" className="btn-primary inline-flex items-center gap-2 py-2" onClick={() => window.print()} disabled={!pedidos.length}>
-            <Printer className="h-5 w-5" /> Imprimir {pedidos.length} {pedidos.length === 1 ? "etiqueta" : "etiquetas"}
-          </button>
-        </div>
-        {erro && <p className="mt-3 text-red-800">{erro}</p>}
+        <Topo>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[#85695e]">Entrega de</p>
+              {dados?.datas?.length > 1 ? (
+                <select
+                  className="!mb-0 !w-auto !border-0 !bg-transparent !p-0 !pr-8 text-2xl font-semibold !ring-0"
+                  value={data}
+                  onChange={(e) => carregar(e.target.value)}
+                  aria-label="Data da entrega"
+                >
+                  {dados.datas.map((d) => (
+                    <option key={d} value={d}>
+                      {formatarData(d)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-2xl font-semibold">{data ? formatarData(data) : "—"}</p>
+              )}
+            </div>
+            <button type="button" className="btn-primary" onClick={() => window.print()} disabled={!pedidos.length}>
+              <Printer className="h-5 w-5" aria-hidden="true" /> Imprimir {pedidos.length} {pedidos.length === 1 ? "etiqueta" : "etiquetas"}
+            </button>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-[#6e5146]">Ordem</span>
+              <Filtros
+                rotulo="Ordem das etiquetas"
+                valor={ordem}
+                onChange={setOrdem}
+                opcoes={[
+                  { chave: "numero", rotulo: "Número" },
+                  { chave: "setor", rotulo: "Setor" },
+                ]}
+              />
+            </div>
+            <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={incluirPendentes} onChange={(e) => setIncluirPendentes(e.target.checked)} />
+              Incluir pedidos ainda sem pagamento confirmado
+            </label>
+          </div>
+        </Topo>
+        <p className="mt-3 text-sm text-[#85695e]">Uma etiqueta por pedido, para colar na caixinha. Na hora de imprimir, dá para escolher “Salvar como PDF”.</p>
+        {erro && (
+          <div className="mt-3">
+            <Aviso tipo="erro">{erro}</Aviso>
+          </div>
+        )}
         {dados && !pedidos.length && <p className="mt-4 text-[#6e5146]">Nenhum pedido confirmado para esta entrega.</p>}
       </div>
 
-      <div className="etiquetas mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="etiquetas mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {pedidos.map((p) => (
           <article key={p.id} className="etiqueta rounded-xl border-2 border-dashed border-[#d9c9c4] p-4">
             <div className="flex items-start justify-between gap-2">

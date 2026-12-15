@@ -1,15 +1,30 @@
 // Notificações no celular/computador dos administradores (Web Push)
-import webpush from "web-push";
+// A versão 4 do web-push só tem exportações nomeadas (sem "default")
+import * as webpush from "web-push";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const publica = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const privada = process.env.VAPID_PRIVATE_KEY;
-const configurado = !!(publica && privada);
-if (configurado) webpush.setVapidDetails("mailto:kleberdavidbaingo@gmail.com", publica, privada);
+
+// Prepara as chaves só na hora de enviar e nunca deixa um erro aqui
+// derrubar quem chamou (ex.: a criação de um pedido)
+let preparado = null;
+function preparar() {
+  if (preparado !== null) return preparado;
+  try {
+    if (!publica || !privada) return (preparado = false);
+    webpush.setVapidDetails("mailto:kleberdavidbaingo@gmail.com", publica, privada);
+    preparado = true;
+  } catch (err) {
+    console.error("Avisos desligados: chaves inválidas", err?.message);
+    preparado = false;
+  }
+  return preparado;
+}
 
 /** Envia para todos os aparelhos inscritos. Nunca derruba o pedido se falhar. */
 export async function notificarAdmins({ titulo, corpo, url = "/admin" }) {
-  if (!configurado || !supabaseAdmin) return;
+  if (!supabaseAdmin || !preparar()) return;
   try {
     const { data: inscricoes } = await supabaseAdmin.from("notificacoes_inscricoes").select("endpoint, chaves");
     const mensagem = JSON.stringify({ titulo, corpo, url });

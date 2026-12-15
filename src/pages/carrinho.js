@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
-import { useCarrinho } from "@/components/loja/Carrinho";
+import { AvisoAjustes, useCarrinho } from "@/components/loja/Carrinho";
 import { IconeCalendario, IconeLixeira } from "@/components/loja/Icones";
 import { carregarCatalogo, carregarConfig, configPublica } from "@/lib/loja";
 import { formatarTelefone } from "@/lib/telefone";
@@ -29,7 +29,7 @@ export async function getServerSideProps({ res }) {
       config: configPublica(config),
       cardapio,
       entrega: situacao.data,
-      estoque: situacao.modo === "estoque" ? situacao.disponivel : null,
+      estoque: situacao.modo === "aberta" ? situacao.disponivel : null,
     },
   };
 }
@@ -73,10 +73,11 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
     onChange: (e) => setForm({ ...form, [k]: k === "telefone" ? formatarTelefone(e.target.value) : e.target.value }),
   });
   const podePedir = config.loja_aberta && !!entrega;
-  // Pronta entrega: itens da sacola que passaram do que sobrou no estoque
-  const acimaDoEstoque = estoque ? carrinho.itens.filter((i) => i.quantidade > (estoque[i.id] || 0)) : [];
+  // Itens da sacola acima do que tem no estoque (normalmente a reserva já ajusta sozinha)
+  const maximoDe = (id) => carrinho.maximo(id, estoque);
+  const acimaDoEstoque = estoque ? carrinho.itens.filter((i) => cardapio[i.id] && i.quantidade > maximoDe(i.id)) : [];
   function ajustarAoEstoque() {
-    for (const i of acimaDoEstoque) carrinho.alterar(i.id, estoque[i.id] || 0);
+    for (const i of acimaDoEstoque) carrinho.alterar(i.id, maximoDe(i.id));
   }
   const vazio = carrinho.carregado && carrinho.itens.length === 0;
 
@@ -92,6 +93,7 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          sacola: carrinho.sacola,
           itens: carrinho.itens.map((i) => ({ id: i.id, quantidade: i.quantidade })),
         }),
       });
@@ -132,6 +134,7 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
     return (
       <AppShell config={config} titulo="Sacola" barraTopo={barraTopo} sacolaFlutuante={false}>
         <section className="px-6 py-20 text-center">
+          <AvisoAjustes className="mb-8 text-left" />
           <p className="text-2xl font-semibold">Sua sacola está vazia</p>
           <p className="mt-2" style={{ color: "var(--cacau-suave)" }}>
             Escolha seus bolos no cardápio.
@@ -189,6 +192,8 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
             Não estão no cardápio agora e ficaram de fora: {router.query.fora}.
           </p>
         )}
+        <AvisoAjustes className="mb-4" />
+        {podePedir && <AvisoReserva carrinho={carrinho} />}
         <h2 className="titulo-secao px-1 text-base">Itens do pedido</h2>
         <ul className="mt-4 space-y-4">
           {carrinho.itens.map((i) => (
@@ -210,9 +215,14 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
                       Saiu do cardápio
                     </p>
                   )}
-                  {cardapio[i.id] && estoque && i.quantidade > (estoque[i.id] || 0) && (
+                  {cardapio[i.id] && estoque && i.quantidade > maximoDe(i.id) && (
                     <p className="mt-1 text-sm font-semibold" style={{ color: "var(--morango)" }}>
-                      {(estoque[i.id] || 0) === 0 ? "Esgotado" : `Só restam ${estoque[i.id]}`}
+                      {maximoDe(i.id) === 0 ? "Esgotado" : `Só restam ${maximoDe(i.id)}`}
+                    </p>
+                  )}
+                  {cardapio[i.id] && estoque && i.quantidade > 0 && i.quantidade === maximoDe(i.id) && (
+                    <p className="mt-1 text-sm" style={{ color: "var(--cacau-suave)" }}>
+                      Você pegou as últimas unidades
                     </p>
                   )}
                 </div>
@@ -238,7 +248,7 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
                     type="button"
                     className="grid h-12 w-12 place-items-center rounded-xl text-2xl disabled:opacity-30"
                     style={{ background: "var(--rosa)" }}
-                    disabled={!!estoque && i.quantidade >= (estoque[i.id] || 0)}
+                    disabled={!!estoque && i.quantidade >= maximoDe(i.id)}
                     onClick={() => carrinho.alterar(i.id, i.quantidade + 1)}
                     aria-label={`Aumentar ${i.nome}`}
                   >
@@ -261,9 +271,7 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
             <p>
               Entrega <strong>{formatarData(entrega)}</strong>
               {config.empresa ? ` na ${config.empresa}` : ""}.{" "}
-              {estoque
-                ? `Pronta entrega: só o que sobrou no estoque, até ${formatarHora(config.estoque_ate)} de ${DIAS[config.dia_entrega]}.`
-                : `Pedidos até ${formatarLimite(config)}.`}
+              Pedidos até {formatarLimite(config)}. Depois de fazer o pedido, você tem 30 minutos para pagar o Pix.
             </p>
           </div>
 
@@ -317,5 +325,33 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
         </form>
       )}
     </AppShell>
+  );
+}
+
+// Quanto tempo os bolos da sacola ficam separados para esta pessoa
+function AvisoReserva({ carrinho }) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, []);
+  const expira = carrinho.reserva?.expira_em ? new Date(carrinho.reserva.expira_em).getTime() : null;
+  if (!carrinho.itens.length || !carrinho.reserva?.aberta) return null;
+  if (!expira || expira <= agora) {
+    return (
+      <div className="mb-4 rounded-xl px-4 py-3" style={{ background: "#fdecc8", color: "#7a4b00" }} role="status">
+        <p>O tempo de separação acabou e os bolos voltaram para o estoque.</p>
+        <button type="button" className="mt-1 min-h-[2.75rem] font-semibold underline" onClick={carrinho.reservarDeNovo}>
+          Separar de novo
+        </button>
+      </div>
+    );
+  }
+  const minutos = Math.max(1, Math.ceil((expira - agora) / 60000));
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(expira);
+  return (
+    <p className="mb-4 rounded-xl px-4 py-3" style={{ background: "#e1f2e5", color: "#1f6a35" }} role="status">
+      Seus bolos estão separados até <strong>{hora}</strong> (faltam {minutos} min). Faça o pedido antes disso.
+    </p>
   );
 }

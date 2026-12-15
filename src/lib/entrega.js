@@ -85,23 +85,18 @@ export function entregaDaSemana(config, agora = new Date()) {
   return null;
 }
 
-/**
- * Janela de "pronta entrega": depois do prazo normal e antes de `estoque_ate`
- * no dia da entrega, dá para pedir o que sobrou no estoque daquela entrega.
- * Retorna { data, limite } ou null.
- */
-export function janelaEstoque(config, agora = new Date()) {
-  const data = entregaDaSemana(config, agora);
-  if (!data) return null;
-  const local = agoraEmBrasilia(agora);
+/** Prazo dos pedidos de uma entrega (Date no "relógio de Brasília", como agoraEmBrasilia). */
+export function limiteDaEntrega(config, data) {
   const [a, mo, d] = data.split("-").map(Number);
-  const diaEntrega = new Date(Date.UTC(a, mo - 1, d));
-  const antecedencia = ((config?.dia_entrega ?? 5) - (config?.dia_limite ?? 4) + 7) % 7;
-  const [hl, ml] = String(config?.hora_limite || "18:00").split(":").map(Number);
-  const [he, me] = String(config?.estoque_ate || "07:00").split(":").map(Number);
-  const prazoNormal = new Date(diaEntrega.getTime() - antecedencia * 86400000 + (hl * 60 + ml) * 60000);
-  const limite = new Date(diaEntrega.getTime() + (he * 60 + me) * 60000);
-  return local >= prazoNormal && local < limite ? { data, limite } : null;
+  const dia = new Date(Date.UTC(a, mo - 1, d));
+  const antecedencia = ((config?.dia_entrega ?? 5) - (config?.dia_limite ?? 5) + 7) % 7;
+  const [h, m] = String(config?.hora_limite || "07:00").split(":").map(Number);
+  return new Date(dia.getTime() - antecedencia * 86400000 + (h * 60 + m) * 60000);
+}
+
+/** O prazo dos pedidos desta entrega já passou? */
+export function prazoPassou(config, data, agora = new Date()) {
+  return agoraEmBrasilia(agora) >= limiteDaEntrega(config, data);
 }
 
 export function formatarHora(hhmm) {

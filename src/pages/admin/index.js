@@ -95,11 +95,12 @@ function Semana() {
   if (!pedidos) return <div className="h-48 rounded-3xl bg-[#fbf5f4]" />;
 
   const lista = pedidos.pedidos || [];
-  const ativos = lista.filter((p) => p.status !== "cancelado");
+  const ativos = lista.filter((p) => p.status !== "cancelado" && p.status !== "nao_pago");
   const conta = (st) => lista.filter((p) => p.status === st).length;
   const soma = (f) => ativos.filter(f).reduce((s, p) => s + Number(p.total), 0);
   const unidades = ativos.reduce((s, p) => s + p.itens.reduce((t, i) => t + i.quantidade, 0), 0);
   const semProducao = (estoque?.produtos || []).filter((p) => p.pedido > 0 && (p.produzido || 0) < p.pedido).length;
+  const semEstoque = estoque?.estado?.aberta && !(estoque.produtos || []).some((p) => p.produzido > 0);
 
   const tarefas = [
     conta("pagamento_informado") > 0 && {
@@ -119,6 +120,12 @@ function Semana() {
       cor: "bg-[#e1f2e5] text-[#1f6a35]",
       n: conta("pago"),
       texto: conta("pago") === 1 ? "pedido pago para entregar" : "pedidos pagos para entregar",
+    },
+    semEstoque && {
+      href: "/admin/estoque",
+      cor: "bg-[#fde2e2] text-[#9b1c1c]",
+      n: "!",
+      texto: "A loja está aberta, mas sem estoque: os clientes não conseguem pedir. Cadastre o estoque",
     },
     semProducao > 0 && {
       href: "/admin/estoque",
@@ -180,7 +187,7 @@ function InterruptorLoja() {
   }, []);
 
   async function alternar() {
-    const abrir = !config.loja_aberta;
+    const abrir = !(config.estado?.aberta ?? config.loja_aberta);
     if (!abrir && !confirm("Fechar a loja? Os clientes não conseguirão fazer pedidos até você abrir de novo.")) return;
     setSalvando(true);
     setErro("");
@@ -196,8 +203,11 @@ function InterruptorLoja() {
     return erro ? <p className="mt-6 rounded-2xl bg-red-50 p-4 text-red-800">{erro}</p> : <div className="mt-6 h-[7.5rem] rounded-3xl bg-[#fbf5f4]" />;
   }
 
-  const aberta = config.loja_aberta;
-  const entrega = proximaEntrega(config);
+  // A loja pode estar ligada no painel mas ter fechado sozinha no prazo
+  const aberta = config.estado?.aberta ?? config.loja_aberta;
+  const fechouNoPrazo = !aberta && config.estado?.motivo === "prazo";
+  const entrega = config.estado?.data ? { data: config.estado.data } : proximaEntrega(config);
+  const proxima = proximaEntrega(config);
   return (
     <section
       className="mt-6 flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center"
@@ -206,11 +216,13 @@ function InterruptorLoja() {
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-xl font-semibold">
           <span className="h-3 w-3 rounded-full" style={{ background: aberta ? "#2f8a45" : "#b4234f" }} aria-hidden="true" />
-          {aberta ? "Loja aberta para pedidos" : "Loja fechada"}
+          {aberta ? "Loja aberta para pedidos" : fechouNoPrazo ? "Loja fechou sozinha no prazo" : "Loja fechada"}
         </p>
         <p className="mt-1 text-[#6e5146]">
           {aberta && entrega
-            ? `Recebendo pedidos para ${formatarData(entrega.data)}, até ${formatarLimite(config)}.`
+            ? `Recebendo pedidos para ${formatarData(entrega.data)}, até ${formatarLimite(config)}, só do que está no estoque.`
+            : fechouNoPrazo && proxima
+            ? `Quando cadastrar o estoque, abra para a entrega de ${formatarData(proxima.data)}.`
             : "Os clientes veem o cardápio, mas não conseguem fazer pedidos."}
         </p>
         {erro && <p className="mt-2 text-red-800">{erro}</p>}

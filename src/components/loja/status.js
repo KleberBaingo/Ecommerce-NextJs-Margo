@@ -4,6 +4,7 @@ export const STATUS_PEDIDO = {
   pago: { rotulo: "Pagamento confirmado", fundo: "#d9f0dc", cor: "#1d5a2a" },
   entregue: { rotulo: "Concluído", fundo: "#ece4f7", cor: "#4b2f78" },
   cancelado: { rotulo: "Cancelado", fundo: "#eee", cor: "#666" },
+  nao_pago: { rotulo: "Não pago", fundo: "#eee", cor: "#666" },
 };
 
 export function SeloStatus({ status }) {

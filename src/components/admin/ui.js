@@ -7,6 +7,7 @@ export const STATUS_PEDIDO = {
   pago: { rotulo: "Pago, a entregar", cor: "bg-[#e1f2e5] text-[#1f6a35]", ordem: 2 },
   entregue: { rotulo: "Concluído", cor: "bg-[#efe6e3] text-[#4a2a1f]", ordem: 3 },
   cancelado: { rotulo: "Cancelado", cor: "bg-[#f3eeec] text-[#85695e] line-through", ordem: 4 },
+  nao_pago: { rotulo: "Não pago (prazo do Pix)", cor: "bg-[#f3eeec] text-[#85695e]", ordem: 5 },
 };
 
 // Quadro rosa do topo das telas

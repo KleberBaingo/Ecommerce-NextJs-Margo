@@ -13,7 +13,7 @@ const TIPOS = [
   ["aleatoria", "Chave aleatória"],
 ];
 
-const CAMPOS = ["loja_aberta", "nome_loja", "empresa", "aviso", "dia_entrega", "dia_limite", "hora_limite", "estoque_ate", "whatsapp", "pix_tipo", "pix_chave", "pix_nome", "pix_cidade"];
+const CAMPOS = ["loja_aberta", "nome_loja", "empresa", "aviso", "dia_entrega", "dia_limite", "hora_limite", "fechar_sozinha", "whatsapp", "pix_tipo", "pix_chave", "pix_nome", "pix_cidade"];
 
 export default function Configuracoes() {
   const [form, setForm] = useState(null);
@@ -99,8 +99,14 @@ export default function Configuracoes() {
             <Bloco titulo="Loja">
               <div className="mb-4 flex items-center gap-3 rounded-2xl bg-[#f6efee] p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{form.loja_aberta ? "Recebendo pedidos" : "Loja fechada"}</p>
-                  <p className="text-sm text-[#85695e]">Também dá para abrir e fechar na tela Início.</p>
+                  <p className="font-semibold">
+                    {!form.loja_aberta ? "Loja fechada" : form.estado && !form.estado.aberta ? "Fechou sozinha no prazo" : "Recebendo pedidos"}
+                  </p>
+                  <p className="text-sm text-[#85695e]">
+                    {form.loja_aberta && form.estado && !form.estado.aberta
+                      ? "Salve com a loja ligada para abrir para a próxima semana."
+                      : "Também dá para abrir e fechar na tela Início."}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -151,16 +157,33 @@ export default function Configuracoes() {
                   <input type="time" {...campo("hora_limite")} required />
                 </div>
               </div>
-              <label htmlFor="estoque_ate" className="!block">Pronta entrega até (no dia da entrega)</label>
-              <input type="time" {...campo("estoque_ate")} className="sm:max-w-[12rem]" />
+              <div className="mb-4 flex items-center gap-3 rounded-2xl bg-[#f6efee] p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">Fechar a loja sozinha depois do prazo</p>
+                  <p className="text-sm text-[#85695e]">
+                    {form.fechar_sozinha !== false
+                      ? "Quando passa o prazo, a loja fecha sozinha. Na semana seguinte, você abre de novo na tela Início."
+                      : "Desligado: a loja não fecha no prazo. Os pedidos passam para a entrega da semana seguinte."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={form.fechar_sozinha !== false}
+                  aria-label="Fechar a loja sozinha depois do prazo"
+                  onClick={() => setForm({ ...form, fechar_sozinha: form.fechar_sozinha === false })}
+                  className="grid min-h-[2.75rem] place-items-center px-1"
+                >
+                  <span className={`relative h-7 w-12 rounded-full transition ${form.fechar_sozinha !== false ? "bg-[#2f8a45]" : "bg-[#d9c9c4]"}`} aria-hidden="true">
+                    <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${form.fechar_sozinha !== false ? "left-6" : "left-1"}`} />
+                  </span>
+                </button>
+              </div>
               {entrega && (
                 <p className="rounded-2xl bg-[#f6efee] px-4 py-3 text-sm">
                   Com essas regras: pedidos até <strong>{DIAS[regras.dia_limite]}, {formatarHora(form.hora_limite)}</strong> para a entrega de{" "}
-                  <strong>{formatarData(entrega.data)}</strong>. Depois do prazo, o que sobrar no estoque vende até{" "}
-                  <strong>
-                    {DIAS[regras.dia_entrega]}, {formatarHora(form.estoque_ate || "07:00")}
-                  </strong>
-                  .
+                  <strong>{formatarData(entrega.data)}</strong>, só do que estiver no estoque.
+                  {form.fechar_sozinha !== false ? " Depois disso a loja fecha sozinha." : ""}
                 </p>
               )}
             </Bloco>

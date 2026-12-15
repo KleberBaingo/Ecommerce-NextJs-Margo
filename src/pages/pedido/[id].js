@@ -75,6 +75,7 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
     pago: "Pagamento confirmado",
     entregue: `Obrigado, ${primeiroNome}!`,
     cancelado: "Pedido cancelado",
+    nao_pago: "Pedido não pago",
   }[status];
 
   const mensagem = {
@@ -85,6 +86,8 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
       pedido.cancelado_por === "cliente"
         ? "Você cancelou este pedido. Ele fica aqui no histórico, mas não será entregue."
         : "Este pedido foi cancelado pela loja. Fale com a gente pelo WhatsApp se tiver dúvidas.",
+    nao_pago:
+      "O prazo de 30 minutos para pagar o Pix acabou e os bolos voltaram para o estoque. Se você já pagou, fale com a loja pelo WhatsApp. Para pedir de novo, toque no botão abaixo.",
   }[status];
 
   return (
@@ -103,6 +106,8 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
           {erro}
         </p>
       )}
+
+      {status === "aguardando_pagamento" && pedido.pagar_ate && <PrazoPix ate={pedido.pagar_ate} onFim={() => router.replace(router.asPath, undefined, { scroll: false })} />}
 
       {status === "aguardando_pagamento" && (
         <ol className="mt-6 space-y-5 px-4">
@@ -164,7 +169,7 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
 
       <section className="mt-8 px-5">
         <h3 className="titulo-secao text-base">Resumo do pedido</h3>
-        <ul className={`mt-3 space-y-2 text-lg ${status === "cancelado" ? "line-through opacity-60" : ""}`}>
+        <ul className={`mt-3 space-y-2 text-lg ${status === "cancelado" || status === "nao_pago" ? "line-through opacity-60" : ""}`}>
           {pedido.itens.map((i) => (
             <li key={i.id} className="flex justify-between gap-4">
               <span>
@@ -200,5 +205,41 @@ export default function Pedido({ config, pedido, pix, qr, whatsapp }) {
         </p>
       )}
     </AppShell>
+  );
+}
+
+// Contagem regressiva do prazo para pagar o Pix
+function PrazoPix({ ate, onFim }) {
+  const fim = new Date(ate).getTime();
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const resta = Math.max(0, fim - agora);
+  useEffect(() => {
+    if (resta === 0) {
+      const t = setTimeout(onFim, 1500); // o servidor marca como não pago
+      return () => clearTimeout(t);
+    }
+  }, [resta === 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const min = Math.floor(resta / 60000);
+  const seg = Math.floor((resta % 60000) / 1000);
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(fim);
+  const pouco = resta < 5 * 60000;
+  return (
+    <div
+      className="mx-4 mt-5 flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
+      style={{ background: pouco ? "#fde2e2" : "#fdecc8", color: pouco ? "#9b1c1c" : "#7a4b00" }}
+      role="timer"
+      aria-live="off"
+    >
+      <p className="text-[0.95rem] leading-snug">
+        Pague e toque em <strong>“Já paguei o Pix”</strong> até <strong>{hora}</strong>. Depois disso o pedido é cancelado e os bolos voltam para o estoque.
+      </p>
+      <span className="shrink-0 rounded-xl bg-white px-3 py-2 font-mono text-xl font-semibold tabular-nums">
+        {String(min).padStart(2, "0")}:{String(seg).padStart(2, "0")}
+      </span>
+    </div>
   );
 }

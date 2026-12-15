@@ -13,7 +13,7 @@ const FILTROS = [
   { chave: "conferir", rotulo: "Para conferir", teste: (p) => ["pagamento_informado", "aguardando_pagamento"].includes(p.status) },
   { chave: "entregar", rotulo: "A entregar", teste: (p) => p.status === "pago" },
   { chave: "concluidos", rotulo: "Concluídos", teste: (p) => p.status === "entregue" },
-  { chave: "cancelados", rotulo: "Cancelados", teste: (p) => p.status === "cancelado" },
+  { chave: "cancelados", rotulo: "Cancelados e não pagos", teste: (p) => p.status === "cancelado" || p.status === "nao_pago" },
 ];
 
 // Mensagem pronta para o cliente, conforme a situação do pedido
@@ -72,7 +72,7 @@ export default function Pedidos() {
   }
 
   const pedidos = dados?.pedidos || [];
-  const ativos = pedidos.filter((p) => p.status !== "cancelado");
+  const ativos = pedidos.filter((p) => p.status !== "cancelado" && p.status !== "nao_pago");
 
   const resumo = useMemo(() => {
     const producao = {};
@@ -226,8 +226,9 @@ function ListaProducao({ itens }) {
 function CartaoPedido({ p, loja, ocupado, onStatus }) {
   const st = STATUS_PEDIDO[p.status];
   const zap = linkWhatsapp(p.cliente_telefone, mensagemWhatsapp(p, loja));
-  const aPagar = p.status === "aguardando_pagamento" || p.status === "pagamento_informado";
-  const encerrado = p.status === "entregue" || p.status === "cancelado";
+  // "nao_pago": o prazo do Pix acabou; se o cliente pagou atrasado, ainda dá para confirmar
+  const aPagar = ["aguardando_pagamento", "pagamento_informado", "nao_pago"].includes(p.status);
+  const encerrado = ["entregue", "cancelado", "nao_pago"].includes(p.status);
 
   return (
     <li className={`rounded-2xl border bg-white p-4 ${p.status === "pagamento_informado" ? "border-[#9cc3e8]" : "border-[#efe6e6]"} ${encerrado ? "opacity-80" : ""}`}>
@@ -240,8 +241,8 @@ function CartaoPedido({ p, loja, ocupado, onStatus }) {
             {[p.cliente_setor, `feito ${tempoDesde(p.created_at)}`].filter(Boolean).join(", ")}
           </p>
         </div>
-        <Pilula cor={st.cor}>
-          {st.rotulo}
+        <Pilula cor={(st || STATUS_PEDIDO.cancelado).cor}>
+          {(st || STATUS_PEDIDO.cancelado).rotulo}
           {p.status === "cancelado" && p.cancelado_por === "cliente" ? " pelo cliente" : ""}
         </Pilula>
       </div>
@@ -310,7 +311,7 @@ function CartaoPedido({ p, loja, ocupado, onStatus }) {
               Cancelar pedido
             </button>
           )}
-          {encerrado && (
+          {encerrado && p.status !== "nao_pago" && (
             <button
               type="button"
               className="inline-flex min-h-[2.75rem] items-center gap-1.5 px-2 text-sm underline"

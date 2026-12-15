@@ -1,5 +1,5 @@
 // Situação atual da loja, sem cache: a página aberta no celular consulta
-// para saber se precisa se atualizar (troca para pronta entrega, estoque acabando etc.)
+// para saber se precisa se atualizar (loja abriu ou fechou, estoque acabando etc.)
 import { carregarConfig } from "@/lib/loja";
 import { situacaoLoja } from "@/lib/estoque";
 import { assinaturaSituacao } from "@/lib/situacaoAtual";

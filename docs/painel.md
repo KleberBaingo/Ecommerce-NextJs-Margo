@@ -16,19 +16,20 @@ Endereço: https://margo-bolos.vercel.app/admin
 
 ## Início
 
-- **Abrir/fechar a loja:** cartão "Loja aberta para pedidos" (verde) ou "Loja fechada", com a próxima entrega e o prazo, e o botão **Fechar loja** / **Abrir loja**. Fechada, a loja mostra o cardápio mas não aceita pedidos. Veja [Loja aberta ou fechada](regras.md#loja-aberta-ou-fechada).
+- **Abrir/fechar a loja:** cartão "Loja aberta para pedidos" (verde), "Loja fechou sozinha no prazo" ou "Loja fechada", com a entrega e o prazo, e o botão **Fechar loja** / **Abrir loja**. Ao abrir, a loja vende para a próxima entrega e fecha sozinha no prazo (se o fechamento automático estiver ligado em Configurações). Fechada, a loja mostra o cardápio mas não aceita pedidos. Veja [Loja aberta ou fechada](regras.md#loja-aberta-ou-fechada).
 - **Próxima entrega:** a data, o botão **Ver pedidos** e três números: pedidos (com o total de unidades), vendido e recebido.
 - **Para fazer agora:** lista do que precisa de atenção, cada item com a contagem e o link para a tela certa:
   - clientes que avisaram que pagaram (abre Pedidos já filtrado em "Para conferir");
   - pedidos esperando o Pix;
   - pedidos pagos para entregar (abre Entregas);
-  - bolos com produção abaixo dos pedidos (abre Estoque).
+  - loja aberta sem estoque: os clientes não conseguem pedir (abre Estoque);
+  - bolos com estoque abaixo dos pedidos (abre Estoque).
   
   Sem pendências, aparece "Tudo em dia".
 - **Avisos de pedidos:** liga as notificações neste aparelho ("Ativar neste aparelho"). Com isso, o aparelho recebe um aviso quando entra um pedido novo, quando um cliente avisa que pagou ou quando um cliente cancela. No iPhone, primeiro é preciso adicionar o site à Tela de Início e abrir pelo ícone. Cada aparelho é ativado separadamente.
 - **Lembrete para o grupo da empresa:** duas mensagens prontas para mandar no WhatsApp, com o link da loja:
   - **Prazo da semana:** "os pedidos para sexta, ... vão até quinta, às ...".
-  - **Sobrou estoque:** "Sobraram alguns bolos para a entrega de sexta! Dá para pedir até 7h de sexta, enquanto durar o estoque".
+  - **Ainda tem bolo:** "Ainda tem bolo para a entrega de sexta! Dá para pedir até sexta, às 7h, enquanto durar o estoque".
   
   O botão **Enviar no WhatsApp** abre o WhatsApp para escolher o grupo.
 - **Atalhos** para todas as telas, só no celular e no tablet (no computador o menu lateral já mostra todas).
@@ -37,7 +38,7 @@ Endereço: https://margo-bolos.vercel.app/admin
 
 - **Topo:** a data da entrega (dá para trocar quando há pedidos de outras datas) e quatro números: pedidos (com as unidades), vendido, a receber (aguardando Pix ou em análise) e recebido. Cancelados não entram.
 - **Aviso azul** quando algum cliente avisou que pagou, com o botão **Ver**.
-- **Busca** por nome, setor ou número (ex.: "#4") e **filtros**: Todos, Para conferir (aguardando Pix ou cliente diz que pagou), A entregar, Concluídos e Cancelados, com a contagem de cada um. A tela Início pode abrir Pedidos já com um filtro.
+- **Busca** por nome, setor ou número (ex.: "#4") e **filtros**: Todos, Para conferir (aguardando Pix ou cliente diz que pagou), A entregar, Concluídos e Cancelados e não pagos, com a contagem de cada um. A tela Início pode abrir Pedidos já com um filtro.
 - **Ordem:** primeiro os clientes que dizem que pagaram, depois os que aguardam o Pix, os pagos, os concluídos e os cancelados.
 - **Lista de produção:** quantas unidades de cada bolo produzir para a entrega (sem os cancelados). No computador fica ao lado dos pedidos; no celular fica recolhida, e abre com um toque.
 - **Cada pedido** mostra número, nome, setor, há quanto tempo foi feito, status, itens, observação em destaque e total. Ações:
@@ -48,7 +49,8 @@ Endereço: https://margo-bolos.vercel.app/admin
 | Cliente diz que pagou | **WhatsApp** (pede o comprovante), **Confirmar pagamento** e **Cancelar pedido** |
 | Pago, a entregar | **WhatsApp**, **Entregar com código** (abre Entregas), **Concluir sem código** (pede confirmação) e **Cancelar pedido** |
 | Concluído | **WhatsApp** e **Desfazer** (volta para pago, a entregar) |
-| Cancelado | **WhatsApp** e **Desfazer** (volta para aguardando Pix) |
+| Cancelado | **WhatsApp** e **Desfazer** (volta para aguardando Pix, com mais 30 minutos) |
+| Não pago (prazo do Pix) | **WhatsApp** e **Confirmar pagamento**, para quando o cliente pagou depois dos 30 minutos |
 
 Depois de cada ação aparece uma mensagem confirmando (ex.: "Pagamento do pedido #2 confirmado. Bruno já vê o código de entrega."). O código de entrega não aparece no painel: ele precisa vir do cliente, na hora da entrega.
 
@@ -61,20 +63,20 @@ Depois de cada ação aparece uma mensagem confirmando (ex.: "Pagamento do pedid
 
 ## Estoque
 
-Para a pronta entrega: depois do prazo normal, a loja vende o que sobrou da produção. Veja [Pronta entrega](regras.md#pronta-entrega).
+A loja só vende o que está aqui. Veja [Venda pelo estoque](regras.md#venda-pelo-estoque).
 
-- **Topo:** a data da entrega, a situação agora ("Recebendo pedidos" ou "Pronta entrega agora") e as duas fases da semana (pedidos normais e pronta entrega), com a fase atual marcada. Embaixo, três números: unidades **pedidas**, **produzidas** e **sobrando**.
-- **Aviso de atenção:** se algum bolo tem menos produção do que pedidos, aparece o aviso com o botão **Igualar aos pedidos**, que põe em cada um desses bolos a mesma quantidade dos pedidos.
-- **Busca e filtros:** campo de busca por nome e os filtros Todos, Precisam de atenção, Com pedidos e Sobrando, cada um com a contagem.
-- **Lista por categoria**, na ordem do cardápio. Cada bolo mostra foto, nome, quantos pedidos tem e uma etiqueta de situação:
-  - **Fora do estoque:** sem produção e sem pedidos.
-  - **Informe a produção:** tem pedidos e a produção ainda está em 0.
-  - **Faltam N:** produção menor que os pedidos.
-  - **Tudo vendido:** produção igual aos pedidos.
-  - **Sobram N:** o que vai para a pronta entrega.
-- **Quantidade produzida:** botões − e + (ou tocar no número e digitar). Quando a produção está abaixo dos pedidos, aparece o atalho **Colocar N**, com N igual aos pedidos.
-- **Barra de salvar:** mostra quantos bolos foram alterados, com **Desfazer** e **Salvar estoque**; fica presa embaixo da tela enquanto houver mudança. Se tentar sair da página sem salvar, o navegador avisa.
-- Produção 0 tira o bolo do estoque. Só aparecem bolos com preço e no cardápio.
+- **Topo:** a data da entrega, a situação da loja ("Loja aberta", "Fechou no prazo" ou "Loja fechada") e uma frase explicando: com a loja aberta, os clientes só pedem o que está no estoque, até o prazo; com ela fechada, dá para deixar o estoque pronto para quando abrir. Embaixo, quatro números: **No estoque**, **Pedidos**, **Em sacolas** (separado nas sacolas dos clientes, por até 1 hora) e **Disponíveis**.
+- **Aviso de atenção:** se algum bolo tem menos estoque do que pedidos (por exemplo, depois de diminuir o estoque ou de confirmar um pagamento atrasado), aparece o aviso com o botão **Igualar aos pedidos**.
+- **Busca e filtros:** campo de busca por nome e os filtros Todos, Precisam de atenção, Com pedidos, Disponíveis e Esgotados, cada um com a contagem.
+- **Lista por categoria**, na ordem do cardápio. Cada bolo mostra foto, nome, quantos pedidos tem, quantos estão em sacolas e uma etiqueta de situação:
+  - **Fora do estoque:** sem estoque e sem pedidos (não aparece para os clientes).
+  - **Informe a produção:** tem pedidos e o estoque está em 0.
+  - **Faltam N:** estoque menor que os pedidos.
+  - **Esgotado:** tudo vendido ou nas sacolas ("tem bolo em sacolas" quando ainda pode voltar).
+  - **Disponíveis N:** o que os clientes ainda podem pedir.
+- **Quantidade no estoque:** botões − e + (ou tocar no número e digitar). Quando o estoque está abaixo dos pedidos, aparece o atalho **Colocar N**.
+- **Barra de salvar:** mostra quantos bolos foram alterados, com **Desfazer** e **Salvar estoque**; fica presa embaixo da tela enquanto houver mudança. Se tentar sair da página sem salvar, o navegador avisa. Depois de salvar, a loja já mostra as quantidades novas.
+- Estoque 0 tira o bolo do estoque. Só aparecem bolos com preço e no cardápio.
 
 ## Etiquetas
 
@@ -117,8 +119,8 @@ As regras das contas estão em [Contas do financeiro](regras.md#contas-do-financ
 
 ## Configurações
 
-- **Loja:** interruptor de loja recebendo pedidos (o mesmo da tela Início), nome da loja, empresa atendida e aviso no topo da loja.
-- **Entrega e prazo:** dia da entrega, dia limite e horário limite dos pedidos normais, e até que horas do dia da entrega vale a pronta entrega. Embaixo, uma frase resume as regras escolhidas ("pedidos até quinta, 15h30 para a entrega de sexta, ...").
+- **Loja:** interruptor de loja recebendo pedidos (o mesmo da tela Início; mostra "Fechou sozinha no prazo" quando for o caso), nome da loja, empresa atendida e aviso no topo da loja.
+- **Entrega e prazo:** dia da entrega, dia limite e horário limite dos pedidos (padrão: sexta, 7h) e o interruptor **Fechar a loja sozinha depois do prazo** (ligado por padrão; desligado, a loja fica aberta direto e os pedidos passam para a semana seguinte). Embaixo, uma frase resume as regras escolhidas ("pedidos até sexta, 7h para a entrega de sexta, ..., só do que estiver no estoque").
 - **Pagamento e contato:** WhatsApp que recebe os comprovantes, tipo e chave Pix, nome do recebedor (como aparece no banco) e cidade.
 - **Como a loja mostra:** prévia do topo da loja com as configurações digitadas (aberta ou fechada, entrega, prazo e aviso).
 - **Testar Pix:** gera um Pix de R$ 1,00 com os dados digitados, antes de salvar. É só ler no app do banco, conferir se aparece o nome certo e cancelar sem pagar. Se a chave não combinar com o tipo, avisa.

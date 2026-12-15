@@ -6,7 +6,7 @@ const INTERVALO = 60 * 1000;
 
 /**
  * Mantém a página igual à situação real da loja. Confere ao abrir, ao voltar
- * para o app ou aba e a cada minuto; se mudou (virou pronta entrega, o estoque
+ * para o app ou aba e a cada minuto; se mudou (a loja abriu ou fechou, o estoque
  * mudou, a loja fechou), recarrega os dados da página sem perder a rolagem.
  * Devolve uma função para forçar a atualização (ex.: depois de um erro de estoque).
  */

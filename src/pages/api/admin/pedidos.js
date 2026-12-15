@@ -1,19 +1,21 @@
 import { adminRoute, isUuid } from "@/lib/adminApi";
-import { proximaEntrega } from "@/lib/entrega";
+import { MINUTOS_PAGAR, entregaAtual, expirarPedidos } from "@/lib/estoque";
 import { garantirCodigoEntrega } from "@/lib/codigoEntrega";
 
 // O código de entrega não vai para a lista do painel: quem entrega precisa recebê-lo do cliente
 const COLUNAS =
-  "id, codigo, cliente_nome, cliente_telefone, cliente_setor, observacao, itens, total, status, data_entrega, created_at, updated_at, pagamento_informado_em, pago_em, entregue_em, cancelado_em, cancelado_por";
+  "id, codigo, cliente_nome, cliente_telefone, cliente_setor, observacao, itens, total, status, data_entrega, created_at, updated_at, pagamento_informado_em, pago_em, entregue_em, cancelado_em, cancelado_por, pagar_ate, nao_pago_em";
 
+// "nao_pago" só acontece sozinho (prazo do Pix vencido); a loja não escolhe esse status
 const STATUS = ["aguardando_pagamento", "pagamento_informado", "pago", "entregue", "cancelado"];
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 export default adminRoute({
   // Lista os pedidos de uma data de entrega (padrão: a próxima) e as datas que têm pedidos
   async GET(req, res, db) {
+    await expirarPedidos(db);
     const { data: config } = await db.from("configuracoes").select("*").eq("id", 1).single();
-    const proxima = proximaEntrega(config)?.data || null;
+    const proxima = entregaAtual(config);
 
     const { data: linhas, error: erroDatas } = await db
       .from("pedidos")
@@ -48,6 +50,8 @@ export default adminRoute({
     if (status === "cancelado") Object.assign(campos, { cancelado_em: agora, cancelado_por: "loja" });
     else Object.assign(campos, { cancelado_em: null, cancelado_por: null });
     if (status === "pago") campos.pago_em = agora;
+    // Voltou a aguardar o Pix (desfazer): ganha um prazo novo de 30 minutos
+    if (status === "aguardando_pagamento") Object.assign(campos, { pagar_ate: new Date(Date.now() + MINUTOS_PAGAR * 60000).toISOString(), nao_pago_em: null });
     if (status === "entregue") campos.entregue_em = agora;
 
     const { data: atual, error: erroAtual } = await db

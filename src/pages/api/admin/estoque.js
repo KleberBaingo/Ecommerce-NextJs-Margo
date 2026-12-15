@@ -1,13 +1,13 @@
 import { adminRoute, isUuid } from "@/lib/adminApi";
-import { entregaDaSemana } from "@/lib/entrega";
-import { disponivelNaEntrega } from "@/lib/estoque";
+import { disponivelNaEntrega, entregaAtual, estadoLoja, expirarPedidos } from "@/lib/estoque";
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 async function dataAlvo(req, db) {
   if (DATA.test(req.query.data || req.body?.data || "")) return req.query.data || req.body.data;
   const { data: config } = await db.from("configuracoes").select("*").eq("id", 1).single();
-  return entregaDaSemana(config);
+  // A entrega para a qual a loja está aberta (ou a próxima, para já deixar o estoque pronto)
+  return entregaAtual(config);
 }
 
 export default adminRoute({
@@ -20,10 +20,12 @@ export default adminRoute({
       db.from("categorias").select("id, name").order("name"),
     ]);
     if (error) throw error;
-    const { produzido, vendido, disponivel } = await disponivelNaEntrega(data, db);
+    await expirarPedidos(db);
+    const { produzido, vendido, reservado, disponivel } = await disponivelNaEntrega(data, { db });
     return res.status(200).json({
       data,
       config,
+      estado: estadoLoja(config),
       categorias: categorias || [],
       produtos: produtos
         .filter((p) => p.price != null && p.ativo !== false)
@@ -34,6 +36,7 @@ export default adminRoute({
           categoria: p.category || null,
           produzido: produzido[p.id] ?? null,
           pedido: vendido[p.id] || 0,
+          reservado: reservado[p.id] || 0,
           disponivel: disponivel[p.id] ?? null,
         })),
     });

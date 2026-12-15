@@ -2,6 +2,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { notificarAdmins } from "@/lib/notificacoes";
 import { formatarPreco } from "@/lib/entrega";
+import { expirarPedidos } from "@/lib/estoque";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -24,6 +25,8 @@ export default async function handler(req, res) {
   if (!UUID.test(id) || !acao) return res.status(400).json({ error: "Pedido ou ação inválida." });
 
   try {
+    // Pedido com o prazo do Pix vencido vira "não pago" antes de qualquer ação
+    await expirarPedidos();
     // Só muda se o pedido ainda estiver aguardando pagamento (evita cancelar algo já pago)
     const { data, error } = await supabaseAdmin
       .from("pedidos")
@@ -33,6 +36,12 @@ export default async function handler(req, res) {
       .select("id, status, codigo, cliente_nome, total");
     if (error) throw error;
     if (!data[0]) {
+      const { data: atual } = await supabaseAdmin.from("pedidos").select("status").eq("id", id).limit(1);
+      if (atual?.[0]?.status === "nao_pago") {
+        return res.status(409).json({
+          error: "O prazo de 30 minutos para pagar acabou e os bolos voltaram para o estoque. Se você já pagou, fale com a loja pelo WhatsApp.",
+        });
+      }
       return res.status(409).json({
         error: "Este pedido não pode mais ser alterado por aqui. Fale com a loja pelo WhatsApp.",
       });

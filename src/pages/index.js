@@ -22,7 +22,7 @@ export async function getServerSideProps({ res }) {
       entrega: situacao.data,
       // Pronta entrega: só os bolos que ainda têm no estoque, com quantos restam
       estoque: estoque ? situacao.disponivel : null,
-      produtos: produtos.filter((p) => p.price != null && (!estoque || situacao.disponivel[p.id] > 0)),
+      produtos: produtos.filter((p) => p.price != null && p.ativo !== false && (!estoque || situacao.disponivel[p.id] > 0)),
       categorias,
     },
   };

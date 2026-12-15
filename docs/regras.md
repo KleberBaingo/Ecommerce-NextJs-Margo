@@ -19,6 +19,11 @@ Todos os horários são de Brasília, seja qual for o lugar onde o servidor roda
 - **Se não houver estoque ou ele acabar:** a loja volta para os pedidos normais da semana seguinte.
 - **Proteção contra vender demais:** o servidor confere o estoque ao receber o pedido e de novo logo depois de gravar. Se dois clientes pedirem a última unidade ao mesmo tempo, o segundo pedido é desfeito e o cliente vê "Acabou o estoque de algum bolo enquanto você pedia. Revise a sacola."
 
+## Bolo fora do cardápio
+
+- Um bolo pode sair do cardápio sem ser apagado (interruptor "No cardápio" em Produtos). Fora do cardápio, ele não aparece na loja nem no estoque, o servidor recusa pedidos com ele e o "Pedir de novo" deixa ele de fora.
+- Bolo sem preço também fica fora do cardápio.
+
 ## Loja aberta ou fechada
 
 - Com a loja **fechada** (pela tela Início ou por Configurações), o cardápio continua visível, mas o botão de pedir some e o servidor recusa novos pedidos.

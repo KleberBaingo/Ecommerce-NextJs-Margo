@@ -74,7 +74,7 @@ Para a pronta entrega: depois do prazo normal, a loja vende o que sobrou da prod
   - **Sobram N:** o que vai para a pronta entrega.
 - **Quantidade produzida:** botões − e + (ou tocar no número e digitar). Quando a produção está abaixo dos pedidos, aparece o atalho **Colocar N**, com N igual aos pedidos.
 - **Barra de salvar:** mostra quantos bolos foram alterados, com **Desfazer** e **Salvar estoque**; fica presa embaixo da tela enquanto houver mudança. Se tentar sair da página sem salvar, o navegador avisa.
-- Produção 0 tira o bolo do estoque. Só aparecem bolos com preço.
+- Produção 0 tira o bolo do estoque. Só aparecem bolos com preço e no cardápio.
 
 ## Etiquetas
 
@@ -84,26 +84,27 @@ Para a pronta entrega: depois do prazo normal, a loja vende o que sobrou da prod
 
 ## Produtos
 
-- Aviso de quantos produtos estão sem custo cadastrado (sem custo, o lucro deles não entra no financeiro).
-- Lista com nome, preço, custo, lucro por unidade e a margem com uma faixa de leitura rápida (veja [Margem](regras.md#margem-dos-produtos)). No celular cada produto é um cartão.
-- **Adicionar produto**, **Editar** e **Excluir** (pede confirmação).
+- **Topo:** quantos bolos estão no cardápio (de quantos cadastrados), a margem média e quantos estão sem custo. Se faltar custo em algum, aparece um aviso com o botão **Ver**.
+- **Busca e filtros:** Todos, No cardápio, Fora do cardápio, Sem custo e Margem baixa, com a contagem de cada um.
+- **Lista por categoria:** cada bolo com foto, preço, lucro por unidade e a faixa da margem (veja [Margem](regras.md#margem-dos-produtos)). Tocar no bolo abre a tela dele.
+- **No cardápio:** interruptor em cada bolo. Desligado, o bolo some da loja (e do estoque), mas o cadastro e as fotos continuam; dá para ligar de novo a qualquer hora. Bolo sem preço fica sempre fora.
+- Botão **Novo produto**.
 - **Tela do produto** (novo ou editar), com o botão **Produtos** para voltar:
   - **Fotos:** a primeira aparece grande, com o selo "Foto principal" (é a do cardápio). Arraste para mudar a ordem e toque no × para remover. Para enviar, toque na área pontilhada ou arraste as fotos do computador para ela (JPG, PNG, WebP, GIF ou AVIF, até 5 MB cada).
   - **Informações:** nome e descrição (a descrição aparece quando o cliente abre o bolo).
   - **Preço e custo:** preço de venda e custo por unidade (ingredientes, embalagem e o que mais entrar em cada unidade), com o lucro por unidade, a margem e uma barra colorida pela faixa da margem.
   - **Categoria:** em que seção do cardápio o bolo aparece.
   - **Como aparece na loja:** prévia do cartão do bolo no cardápio, que muda enquanto se digita. Avisa se o bolo está sem preço.
-  - **Excluir produto** (só ao editar).
+  - **No cardápio:** o mesmo interruptor da lista.
+  - **Excluir produto** (só ao editar). A tela de excluir mostra o bolo, avisa que não tem volta e sugere **Tirar do cardápio** como alternativa; para apagar, **Excluir de vez**.
   - **Barra de salvar** presa embaixo, com **Cancelar** e **Criar produto** / **Salvar produto**.
-- Produto sem preço não aparece na loja.
 
 ## Financeiro
 
-- Abas **Semana**, **Mês** e **Ano**, com setas para ir ao período anterior ou ao próximo.
-- **Cartões:** vendas, custo, lucro e margem (com número de pedidos e ticket médio) e a comparação com o período anterior.
+- **Topo:** período (**Semana**, **Mês** ou **Ano**), setas para ir ao período anterior ou ao próximo (e **Voltar para o período atual**) e quatro números: vendas, custo, lucro e margem (com número de pedidos e ticket médio), com a comparação com o período anterior.
 - Avisos de quanto ainda falta receber (pedidos aguardando ou em análise) e de vendas de produtos sem custo cadastrado.
-- **Gráfico de barras:** vendas de cada fatia do período, divididas em custo e lucro (por dia na semana, por semana no mês, por mês no ano). Tocar numa barra mostra os valores.
-- **Por produto:** quantidade, vendas, custo, lucro e margem de cada bolo no período.
+- **Vendas por dia/semana/mês:** gráfico de barras, cada barra dividida em custo e lucro. Tocar numa barra mostra os valores.
+- **Mais vendidos:** ranking dos bolos do período, ordenado por **Lucro**, **Vendas** ou **Quantidade**, com uma barra para comparar e, embaixo de cada um, quantidade, vendas, lucro e margem.
 
 As regras das contas estão em [Contas do financeiro](regras.md#contas-do-financeiro).
 
@@ -116,7 +117,10 @@ As regras das contas estão em [Contas do financeiro](regras.md#contas-do-financ
 
 ## Configurações
 
-- **Loja:** loja recebendo pedidos (o mesmo interruptor da tela Início), nome da loja, empresa atendida e aviso no topo da loja.
-- **Entrega e prazo:** dia da entrega, dia limite e horário limite dos pedidos normais, e até que horas do dia da entrega vale a pronta entrega. Embaixo, a frase com a próxima entrega calculada.
+- **Loja:** interruptor de loja recebendo pedidos (o mesmo da tela Início), nome da loja, empresa atendida e aviso no topo da loja.
+- **Entrega e prazo:** dia da entrega, dia limite e horário limite dos pedidos normais, e até que horas do dia da entrega vale a pronta entrega. Embaixo, uma frase resume as regras escolhidas ("pedidos até quinta, 15h30 para a entrega de sexta, ...").
 - **Pagamento e contato:** WhatsApp que recebe os comprovantes, tipo e chave Pix, nome do recebedor (como aparece no banco) e cidade.
-- O site confere se a chave Pix combina com o tipo e se o WhatsApp tem DDD. Depois de salvar, vale fazer um pedido de teste e conferir se o banco mostra o nome certo ao ler o QR Code.
+- **Como a loja mostra:** prévia do topo da loja com as configurações digitadas (aberta ou fechada, entrega, prazo e aviso).
+- **Testar Pix:** gera um Pix de R$ 1,00 com os dados digitados, antes de salvar. É só ler no app do banco, conferir se aparece o nome certo e cancelar sem pagar. Se a chave não combinar com o tipo, avisa.
+- **Barra de salvar** presa embaixo enquanto houver mudança, com quantos campos mudaram, **Desfazer** e **Salvar**. Se tentar sair sem salvar, o navegador avisa.
+- O site confere se a chave Pix combina com o tipo e se o WhatsApp tem DDD.

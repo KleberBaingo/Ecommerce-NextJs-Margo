@@ -65,3 +65,25 @@ export async function carregarPedido(id, config) {
   );
   return { pedido, pix, whatsapp };
 }
+
+// Bolos mais pedidos nas últimas semanas (para a seção "Os mais pedidos" da loja)
+export async function maisPedidos({ dias = 42, limite = 4 } = {}) {
+  if (!supabaseAdmin) return [];
+  const desde = new Date(Date.now() - dias * 86400000).toISOString();
+  const { data, error } = await supabaseAdmin
+    .from("pedidos")
+    .select("itens, status")
+    .gte("created_at", desde)
+    .neq("status", "cancelado")
+    .limit(2000);
+  if (error || !data) return [];
+  const contagem = {};
+  for (const p of data) {
+    if (p.status === "cancelado") continue;
+    for (const i of p.itens || []) contagem[i.id] = (contagem[i.id] || 0) + Number(i.quantidade || 0);
+  }
+  return Object.entries(contagem)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limite * 2) // sobra margem para bolos que saíram do cardápio
+    .map(([id]) => id);
+}

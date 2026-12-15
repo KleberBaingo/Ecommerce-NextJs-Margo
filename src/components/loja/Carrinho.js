@@ -68,6 +68,20 @@ export function CarrinhoProvider({ children }) {
       limpar() {
         setItens([]);
       },
+      // Atualiza nome, preço e foto pelo cardápio atual (a sacola pode ter ficado dias guardada)
+      sincronizar(cardapio) {
+        setItens((atual) => {
+          let mudou = false;
+          const novo = atual.map((i) => {
+            const c = cardapio[i.id];
+            if (!c) return i;
+            const atualizado = { ...i, nome: c.nome, preco: c.preco, imagem: c.imagem };
+            if (atualizado.nome !== i.nome || atualizado.preco !== i.preco || atualizado.imagem !== i.imagem) mudou = true;
+            return atualizado;
+          });
+          return mudou ? novo : atual;
+        });
+      },
     };
   }, [itens, carregado]);
 

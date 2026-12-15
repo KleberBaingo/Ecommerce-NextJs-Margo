@@ -13,6 +13,7 @@ import { lerCliente, lerPedidos, salvarCliente } from "@/lib/clienteLocal";
 import { useConta } from "@/lib/useConta";
 import BotaoGoogle from "@/components/loja/BotaoGoogle";
 import { signOut } from "next-auth/react";
+import { formatarTelefone } from "@/lib/telefone";
 
 export async function getServerSideProps({ req, res }) {
   res.setHeader("Cache-Control", "private, no-store");
@@ -41,7 +42,7 @@ export default function MinhaConta({ config, admin }) {
   useEffect(() => {
     if (verificando || conta.logado) return;
     const c = lerCliente();
-    const d = { nome: c.nome || "", telefone: c.telefone || "", setor: c.setor || "" };
+    const d = { nome: c.nome || "", telefone: formatarTelefone(c.telefone), setor: c.setor || "" };
     setDados(d);
     setEditando(!d.nome);
 
@@ -56,7 +57,7 @@ export default function MinhaConta({ config, admin }) {
   // Com login: dados vêm do banco
   useEffect(() => {
     if (!conta.conta) return;
-    const d = { nome: conta.conta.nome, telefone: conta.conta.telefone, setor: conta.conta.setor };
+    const d = { nome: conta.conta.nome, telefone: formatarTelefone(conta.conta.telefone), setor: conta.conta.setor };
     setDados(d);
     setEditando(!d.nome || !d.telefone);
   }, [conta.conta]);
@@ -75,7 +76,7 @@ export default function MinhaConta({ config, admin }) {
     }
   }
 
-  const campo = (k) => ({ value: dados[k], onChange: (e) => setDados({ ...dados, [k]: e.target.value }) });
+  const campo = (k) => ({ value: dados[k], onChange: (e) => setDados({ ...dados, [k]: k === "telefone" ? formatarTelefone(e.target.value) : e.target.value }) });
   const emAberto = (pedidos || []).filter((p) => p.status === "aguardando_pagamento");
   const recentes = (pedidos || []).slice(0, 3);
 

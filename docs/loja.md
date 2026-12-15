@@ -12,7 +12,9 @@ Não é preciso criar conta para comprar. Entrar com Google é opcional e serve 
   - **Fechada esta semana:** o cardápio continua visível, mas não dá para pedir.
 - **Data da entrega:** um botão com o dia (ex.: "sex 18/12").
 - **Atalhos de categoria:** quadrados com foto ("Ver todos" e uma por categoria) que rolam a tela até a seção. Ao rolar, uma barra de categorias fica fixa no topo (no celular).
+- **Busca:** campo "Buscar sabor" (aparece quando o cardápio tem mais de 6 bolos). Procura no nome e na descrição, sem ligar para acentos ("pacoca" acha "Paçoca"), e mostra os resultados numa grade, ou "Nenhum bolo encontrado" com o link para voltar ao cardápio todo.
 - **Aviso da semana:** se a loja tiver um aviso cadastrado (ex.: "Nesta semana tem bolo de pote de Natal!"), ele aparece numa faixa de destaque.
+- **Os mais pedidos:** seção com até 4 bolos mais pedidos nas últimas 6 semanas (pedidos não cancelados), com o selo "Mais pedido" no cartão, também nas outras seções. Não aparece na pronta entrega nem durante uma busca.
 - **Seções por categoria:** cada categoria mostra seus bolos, em ordem alfabética das categorias. Bolos fora do cardápio ou sem preço não aparecem. Cada cartão tem foto, nome, preço e o botão **Adicionar**; depois de adicionar, vira um controle de − / quantidade / +.
 - **Pronta entrega:** cada cartão mostra "Restam N unidades" e o + para no limite do estoque.
 - **Janela do produto:** tocar na foto ou no nome abre a janela com todas as fotos (deslizar para ver mais), categoria, preço, descrição, escolha da quantidade e o botão "Adicionar R$ ...". No computador a foto fica à esquerda e as informações à direita; o botão de adicionar fica sempre visível embaixo.
@@ -23,9 +25,10 @@ O máximo por bolo na sacola é 50 unidades (ou o que restar no estoque, na pron
 
 ## Sacola
 
+- **Sacola sempre em dia:** ao abrir, nome, preço e foto de cada item são conferidos com o cardápio atual. Bolo que saiu do cardápio aparece com "Saiu do cardápio" e o botão de pedir vira **Tirar o bolo que saiu do cardápio**.
 - Lista dos itens com foto, quantidade e subtotal, com − / + (no 1, o − vira lixeira) e o botão **Limpar** no topo.
 - **Resumo do pedido:** subtotal, entrega (grátis) e total. No celular e no tablet fica fixo embaixo; no computador fica ao lado.
-- **Dados do cliente:** nome (obrigatório), WhatsApp com DDD (obrigatório), setor ou andar e observação (opcionais). São preenchidos sozinhos com os dados da conta Google ou do último pedido feito no aparelho.
+- **Dados do cliente:** nome (obrigatório), WhatsApp com DDD (obrigatório, formatado enquanto se digita: (11) 91234-5678), setor ou andar e observação (opcionais). São preenchidos sozinhos com os dados da conta Google ou do último pedido feito no aparelho.
 - **Convite para entrar com Google**, para salvar o pedido na conta (opcional).
 - Botão **Fazer pedido e pagar com Pix**: cria o pedido e abre a tela dele.
 - **Pronta entrega:** se algum bolo da sacola passou do que restou, aparece "Só restam N" ou "Esgotado" e o botão vira **Ajustar ao estoque disponível**.

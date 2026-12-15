@@ -5,7 +5,7 @@ import Quantidade from "@/components/loja/Quantidade";
 import { useCarrinho } from "@/components/loja/Carrinho";
 import { useSession } from "next-auth/react";
 import { IconeCalendario, IconeGrade, IconeLocal } from "@/components/loja/Icones";
-import { carregarCatalogo, carregarConfig, configPublica } from "@/lib/loja";
+import { carregarCatalogo, carregarConfig, configPublica, maisPedidos } from "@/lib/loja";
 import { situacaoLoja } from "@/lib/estoque";
 import { DIAS, formatarData, formatarHora, formatarLimite, formatarPreco } from "@/lib/entrega";
 import { useSituacaoAtual } from "@/lib/useSituacaoAtual";
@@ -13,17 +13,21 @@ import { useSituacaoAtual } from "@/lib/useSituacaoAtual";
 export async function getServerSideProps({ res }) {
   // Sem cache: o cardápio muda na hora em que vira pronta entrega e conforme o estoque acaba
   res.setHeader("Cache-Control", "private, no-store");
-  const [config, { produtos, categorias }] = await Promise.all([carregarConfig(), carregarCatalogo()]);
+  const [config, { produtos, categorias }, populares] = await Promise.all([carregarConfig(), carregarCatalogo(), maisPedidos()]);
   const situacao = await situacaoLoja(config);
   const estoque = situacao.modo === "estoque";
+  const visiveis = produtos.filter((p) => p.price != null && p.ativo !== false && (!estoque || situacao.disponivel[p.id] > 0));
+  const ids = new Set(visiveis.map((p) => p.id));
   return {
     props: {
       config: configPublica(config),
       entrega: situacao.data,
       // Pronta entrega: só os bolos que ainda têm no estoque, com quantos restam
       estoque: estoque ? situacao.disponivel : null,
-      produtos: produtos.filter((p) => p.price != null && p.ativo !== false && (!estoque || situacao.disponivel[p.id] > 0)),
+      produtos: visiveis,
       categorias,
+      // Só mostra os mais pedidos quando há variedade (e não na pronta entrega)
+      maisPedidos: estoque ? [] : populares.filter((id) => ids.has(id)).slice(0, 4),
     },
   };
 }
@@ -41,16 +45,43 @@ function montarSecoes(produtos, categorias) {
 
 const fotoDaSecao = (s) => s.produtos.find((p) => p.product_images?.length) || s.produtos[0];
 
-export default function Loja({ config, entrega, estoque, produtos, categorias }) {
+export default function Loja({ config, entrega, estoque, produtos, categorias, maisPedidos = [] }) {
   const carrinho = useCarrinho();
   useSituacaoAtual({ entrega, estoque });
   const [aberto, setAberto] = useState(null);
   const [cliente, setCliente] = useState("");
   const [barraFixa, setBarraFixa] = useState(false);
+  const [busca, setBusca] = useState("");
   const atalhosRef = useRef(null);
 
   const secoes = useMemo(() => montarSecoes(produtos, categorias), [produtos, categorias]);
   const podePedir = config.loja_aberta && !!entrega;
+  const populares = useMemo(() => maisPedidos.map((id) => produtos.find((p) => p.id === id)).filter(Boolean), [maisPedidos, produtos]);
+  const destaques = useMemo(() => new Set(maisPedidos), [maisPedidos]);
+
+  // Busca pelo nome ou pela descrição, sem ligar para acentos
+  const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termo = semAcento(busca.trim());
+  const encontrados = useMemo(
+    () => (termo ? produtos.filter((p) => semAcento(p.name).includes(termo) || semAcento(p.description).includes(termo)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [termo, produtos]
+  );
+
+  const cartao = (p, largo) => (
+    <CartaoProduto
+      key={p.id}
+      produto={p}
+      largo={largo}
+      maisPedido={destaques.has(p.id)}
+      podePedir={podePedir}
+      restam={estoque ? estoque[p.id] : null}
+      quantidade={carrinho.itens.find((i) => i.id === p.id)?.quantidade || 0}
+      onAbrir={() => setAberto(p)}
+      onAdicionar={() => carrinho.adicionar(p)}
+      onAlterar={(q) => carrinho.alterar(p.id, q)}
+    />
+  );
 
   const { data: session } = useSession();
   useEffect(() => {
@@ -149,37 +180,76 @@ export default function Loja({ config, entrega, estoque, produtos, categorias })
         </div>
       )}
 
-      {config.aviso && (
+      {/* Busca no cardápio */}
+      {produtos.length > 6 && (
+        <div className="px-5 pt-4 md:px-4">
+          <label className="relative block">
+            <span className="sr-only">Buscar no cardápio</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: "var(--cacau-suave)" }} aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <input
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar sabor, ex.: ninho, morango"
+              className="cartao w-full rounded-2xl py-3.5 pl-12 pr-4 text-[1.05rem] outline-none focus:ring-2"
+              style={{ "--tw-ring-color": "var(--morango)" }}
+            />
+          </label>
+        </div>
+      )}
+
+      {termo && (
+        <section className="mt-6" aria-live="polite">
+          <h2 className="titulo-secao px-5">
+            {encontrados.length ? `${encontrados.length} ${encontrados.length === 1 ? "bolo encontrado" : "bolos encontrados"}` : "Nenhum bolo encontrado"}
+          </h2>
+          {encontrados.length === 0 && (
+            <p className="px-5 pt-2" style={{ color: "var(--cacau-suave)" }}>
+              Tente outro sabor ou{" "}
+              <button type="button" className="underline" onClick={() => setBusca("")}>
+                veja o cardápio todo
+              </button>
+              .
+            </p>
+          )}
+          <div className="mt-4 grid grid-cols-2 gap-3 px-5 pb-6 md:grid-cols-3 md:gap-6 lg:grid-cols-4">{encontrados.map((p) => cartao(p, true))}</div>
+        </section>
+      )}
+
+      {!termo && config.aviso && (
         <div className="mx-5 mt-5 rounded-3xl px-6 py-6" style={{ background: "var(--cacau)", color: "#fff" }}>
           <p className="fonte-marca text-2xl leading-tight">{config.aviso}</p>
         </div>
       )}
 
-      {secoes.length === 0 && (
+      {!termo && populares.length >= 2 && (
+        <section className="mt-8">
+          <h2 className="titulo-secao px-5">Os mais pedidos</h2>
+          <div className="sem-barra mt-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible lg:grid-cols-4">
+            {populares.map((p) => cartao(p))}
+          </div>
+        </section>
+      )}
+
+
+      {!termo && secoes.length === 0 && (
         <p className="px-5 py-16 text-center" style={{ color: "var(--cacau-suave)" }}>
           O cardápio desta semana ainda não foi publicado. Volte mais tarde.
         </p>
       )}
 
-      {secoes.map((s) => (
-        <section key={s.id} id={`secao-${s.id}`} className="mt-8 scroll-mt-20">
-          <h2 className="titulo-secao px-5">{s.nome}</h2>
-          <div className="sem-barra mt-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible lg:grid-cols-4">
-            {s.produtos.map((p) => (
-              <CartaoProduto
-                key={p.id}
-                produto={p}
-                podePedir={podePedir}
-                restam={estoque ? estoque[p.id] : null}
-                quantidade={carrinho.itens.find((i) => i.id === p.id)?.quantidade || 0}
-                onAbrir={() => setAberto(p)}
-                onAdicionar={() => carrinho.adicionar(p)}
-                onAlterar={(q) => carrinho.alterar(p.id, q)}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+      {!termo &&
+        secoes.map((s) => (
+          <section key={s.id} id={`secao-${s.id}`} className="mt-8 scroll-mt-20">
+            <h2 className="titulo-secao px-5">{s.nome}</h2>
+            <div className="sem-barra mt-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-6 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible lg:grid-cols-4">
+              {s.produtos.map((p) => cartao(p))}
+            </div>
+          </section>
+        ))}
 
       {aberto && (
         <DetalheProduto
@@ -229,12 +299,17 @@ function Atalho({ rotulo, onClick, children }) {
   );
 }
 
-function CartaoProduto({ produto, podePedir, restam, quantidade, onAbrir, onAdicionar, onAlterar }) {
+function CartaoProduto({ produto, largo, maisPedido, podePedir, restam, quantidade, onAbrir, onAdicionar, onAlterar }) {
   const noLimite = restam != null && quantidade >= restam;
   return (
-    <article className="cartao flex w-[17rem] shrink-0 snap-start flex-col overflow-hidden md:w-auto">
-      <button type="button" onClick={onAbrir} className="block" aria-label={`Ver detalhes de ${produto.name}`}>
+    <article className={`cartao flex flex-col overflow-hidden ${largo ? "min-w-0" : "w-[17rem] shrink-0 snap-start md:w-auto"}`}>
+      <button type="button" onClick={onAbrir} className="relative block" aria-label={`Ver detalhes de ${produto.name}`}>
         <FotoProduto produto={produto} className="aspect-square w-full" tamanho="text-7xl" />
+        {maisPedido && (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold shadow" style={{ color: "var(--morango)" }}>
+            Mais pedido
+          </span>
+        )}
       </button>
       <div className="flex flex-1 flex-col p-4">
         <button type="button" onClick={onAbrir} className="text-left">

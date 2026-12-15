@@ -40,7 +40,8 @@ Arquivos de regra mais importantes em `src/lib/`:
 |---|---|
 | `entrega.js` | Próxima entrega, entrega da semana, janela da pronta entrega e formatação de datas/horas/preços (sempre no horário de Brasília) |
 | `estoque.js` | Quanto sobra por bolo numa entrega e a situação da loja (`normal`, `estoque` ou `fechada`) |
-| `loja.js` | Lê configurações, cardápio e pedidos para as páginas |
+| `loja.js` | Lê configurações, cardápio e pedidos para as páginas; `maisPedidos()` conta os bolos mais pedidos nas últimas semanas |
+| `telefone.js` | Formata o WhatsApp enquanto se digita |
 | `pix.js` | Monta o código Pix (BR Code com CRC16) |
 | `codigoEntrega.js` | Gera o código de entrega de 4 números sem repetir |
 | `notificacoes.js` | Envia os avisos para os aparelhos dos administradores |

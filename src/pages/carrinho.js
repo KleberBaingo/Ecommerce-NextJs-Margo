@@ -5,7 +5,8 @@ import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
 import { useCarrinho } from "@/components/loja/Carrinho";
 import { IconeCalendario, IconeLixeira } from "@/components/loja/Icones";
-import { carregarConfig, configPublica } from "@/lib/loja";
+import { carregarCatalogo, carregarConfig, configPublica } from "@/lib/loja";
+import { formatarTelefone } from "@/lib/telefone";
 import { situacaoLoja } from "@/lib/estoque";
 import { DIAS, formatarData, formatarHora, formatarLimite, formatarPreco } from "@/lib/entrega";
 import { lerCliente, salvarCliente, salvarPedido } from "@/lib/clienteLocal";
@@ -15,11 +16,18 @@ import { useSituacaoAtual } from "@/lib/useSituacaoAtual";
 
 export async function getServerSideProps({ res }) {
   res.setHeader("Cache-Control", "private, no-store");
-  const config = await carregarConfig();
+  const [config, { produtos }] = await Promise.all([carregarConfig(), carregarCatalogo()]);
   const situacao = await situacaoLoja(config);
+  // Cardápio atual, para conferir a sacola (só o que está à venda)
+  const cardapio = Object.fromEntries(
+    produtos
+      .filter((p) => p.price != null && p.ativo !== false)
+      .map((p) => [p.id, { nome: p.name, preco: Number(p.price), imagem: p.product_images?.[0] || null }])
+  );
   return {
     props: {
       config: configPublica(config),
+      cardapio,
       entrega: situacao.data,
       estoque: situacao.modo === "estoque" ? situacao.disponivel : null,
     },
@@ -28,7 +36,7 @@ export async function getServerSideProps({ res }) {
 
 const VAZIO = { nome: "", telefone: "", setor: "", observacao: "" };
 
-export default function Sacola({ config, entrega, estoque }) {
+export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
   const carrinho = useCarrinho();
   const router = useRouter();
   const [form, setForm] = useState(VAZIO);
@@ -41,19 +49,29 @@ export default function Sacola({ config, entrega, estoque }) {
   // Preenche nome/telefone/setor: da conta (se logado) ou do último pedido neste celular
   useEffect(() => {
     const c = lerCliente();
-    setForm({ ...VAZIO, nome: c.nome || "", telefone: c.telefone || "", setor: c.setor || "" });
+    setForm({ ...VAZIO, nome: c.nome || "", telefone: formatarTelefone(c.telefone), setor: c.setor || "" });
   }, []);
   useEffect(() => {
     if (!conta.conta) return;
     setForm((f) => ({
       ...f,
       nome: conta.conta.nome || f.nome,
-      telefone: conta.conta.telefone || f.telefone,
+      telefone: formatarTelefone(conta.conta.telefone) || f.telefone,
       setor: conta.conta.setor || f.setor,
     }));
   }, [conta.conta]);
 
-  const campo = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
+  // Confere a sacola com o cardápio atual: preço, nome e foto em dia
+  useEffect(() => {
+    if (carrinho.carregado) carrinho.sincronizar(cardapio);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carrinho.carregado, cardapio]);
+  const foraDoCardapio = carrinho.itens.filter((i) => !cardapio[i.id]);
+
+  const campo = (k) => ({
+    value: form[k],
+    onChange: (e) => setForm({ ...form, [k]: k === "telefone" ? formatarTelefone(e.target.value) : e.target.value }),
+  });
   const podePedir = config.loja_aberta && !!entrega;
   // Pronta entrega: itens da sacola que passaram do que sobrou no estoque
   const acimaDoEstoque = estoque ? carrinho.itens.filter((i) => i.quantidade > (estoque[i.id] || 0)) : [];
@@ -143,7 +161,11 @@ export default function Sacola({ config, entrega, estoque }) {
           <dd>{formatarPreco(carrinho.total)}</dd>
         </div>
       </dl>
-      {podePedir && acimaDoEstoque.length > 0 ? (
+      {podePedir && foraDoCardapio.length > 0 ? (
+        <button type="button" className="botao mt-4 w-full" onClick={() => foraDoCardapio.forEach((i) => carrinho.alterar(i.id, 0))}>
+          Tirar {foraDoCardapio.length === 1 ? "o bolo que saiu" : "os bolos que saíram"} do cardápio
+        </button>
+      ) : podePedir && acimaDoEstoque.length > 0 ? (
         <button type="button" className="botao mt-4 w-full" onClick={ajustarAoEstoque}>
           Ajustar ao estoque disponível
         </button>
@@ -183,7 +205,12 @@ export default function Sacola({ config, entrega, estoque }) {
                 </div>
                 <div>
                   <p className="text-[1.15rem] leading-snug tracking-wide">{i.nome}</p>
-                  {estoque && i.quantidade > (estoque[i.id] || 0) && (
+                  {!cardapio[i.id] && (
+                    <p className="mt-1 text-sm font-semibold" style={{ color: "var(--morango)" }}>
+                      Saiu do cardápio
+                    </p>
+                  )}
+                  {cardapio[i.id] && estoque && i.quantidade > (estoque[i.id] || 0) && (
                     <p className="mt-1 text-sm font-semibold" style={{ color: "var(--morango)" }}>
                       {(estoque[i.id] || 0) === 0 ? "Esgotado" : `Só restam ${estoque[i.id]}`}
                     </p>

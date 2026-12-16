@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
 import Quantidade from "@/components/loja/Quantidade";
-import { useCarrinho } from "@/components/loja/Carrinho";
+import { AvisoAjustes, useCarrinho } from "@/components/loja/Carrinho";
 import { useSession } from "next-auth/react";
 import { IconeCalendario, IconeGrade, IconeLocal } from "@/components/loja/Icones";
 import { carregarCatalogo, carregarConfig, configPublica, maisPedidos } from "@/lib/loja";
@@ -11,23 +11,26 @@ import { DIAS, formatarData, formatarHora, formatarLimite, formatarPreco } from 
 import { useSituacaoAtual } from "@/lib/useSituacaoAtual";
 
 export async function getServerSideProps({ res }) {
-  // Sem cache: o cardápio muda na hora em que vira pronta entrega e conforme o estoque acaba
+  // Sem cache: o estoque muda a cada pedido e a cada sacola
   res.setHeader("Cache-Control", "private, no-store");
   const [config, { produtos, categorias }, populares] = await Promise.all([carregarConfig(), carregarCatalogo(), maisPedidos()]);
   const situacao = await situacaoLoja(config);
-  const estoque = situacao.modo === "estoque";
-  const visiveis = produtos.filter((p) => p.price != null && p.ativo !== false && (!estoque || situacao.disponivel[p.id] > 0));
+  const aberta = situacao.modo === "aberta";
+  // Loja aberta: só os bolos que a Margo pôs no estoque desta semana (os que acabaram aparecem como esgotados).
+  // Loja fechada: o cardápio todo, só para ver.
+  const visiveis = produtos.filter((p) => p.price != null && p.ativo !== false && (!aberta || p.id in situacao.disponivel));
   const ids = new Set(visiveis.map((p) => p.id));
   return {
     props: {
       config: configPublica(config),
       entrega: situacao.data,
-      // Pronta entrega: só os bolos que ainda têm no estoque, com quantos restam
-      estoque: estoque ? situacao.disponivel : null,
+      // Quanto de cada bolo ainda dá para pedir (descontando pedidos e sacolas de outras pessoas)
+      estoque: aberta ? situacao.disponivel : null,
+      fechouNoPrazo: situacao.motivo === "prazo",
       produtos: visiveis,
       categorias,
-      // Só mostra os mais pedidos quando há variedade (e não na pronta entrega)
-      maisPedidos: estoque ? [] : populares.filter((id) => ids.has(id)).slice(0, 4),
+      // Só mostra os mais pedidos quando há variedade
+      maisPedidos: populares.filter((id) => ids.has(id) && (!aberta || situacao.disponivel[id] > 0)).slice(0, 4),
     },
   };
 }
@@ -45,7 +48,7 @@ function montarSecoes(produtos, categorias) {
 
 const fotoDaSecao = (s) => s.produtos.find((p) => p.product_images?.length) || s.produtos[0];
 
-export default function Loja({ config, entrega, estoque, produtos, categorias, maisPedidos = [] }) {
+export default function Loja({ config, entrega, estoque, fechouNoPrazo, produtos, categorias, maisPedidos = [] }) {
   const carrinho = useCarrinho();
   useSituacaoAtual({ entrega, estoque });
   const [aberto, setAberto] = useState(null);
@@ -75,7 +78,7 @@ export default function Loja({ config, entrega, estoque, produtos, categorias, m
       largo={largo}
       maisPedido={destaques.has(p.id)}
       podePedir={podePedir}
-      restam={estoque ? estoque[p.id] : null}
+      maximo={podePedir ? carrinho.maximo(p.id, estoque) : null}
       quantidade={carrinho.itens.find((i) => i.id === p.id)?.quantidade || 0}
       onAbrir={() => setAberto(p)}
       onAdicionar={() => carrinho.adicionar(p)}
@@ -117,7 +120,7 @@ export default function Loja({ config, entrega, estoque, produtos, categorias, m
           <p className="fonte-marca text-2xl" style={{ color: "var(--morango)" }}>
             {config.nome_loja}
           </p>
-          <StatusLoja aberta={podePedir} prontaEntrega={!!estoque} />
+          <StatusLoja aberta={podePedir} />
         </div>
 
         <div className="mt-5 flex items-center gap-3">
@@ -127,11 +130,11 @@ export default function Loja({ config, entrega, estoque, produtos, categorias, m
               {config.empresa || "Entrega semanal"}
             </p>
             <p className="leading-snug" style={{ color: "var(--cacau-suave)" }}>
-              {podePedir && estoque
-                ? `Últimas unidades para ${formatarData(entrega)}: peça até ${formatarHora(config.estoque_ate)} de ${DIAS[config.dia_entrega]}`
-                : podePedir
-                ? `Pedidos até ${formatarLimite(config)}`
-                : "Não estamos recebendo pedidos esta semana. Você ainda pode ver o cardápio."}
+              {podePedir
+                ? `Pedidos até ${formatarLimite(config)}, enquanto durar o estoque`
+                : fechouNoPrazo
+                ? "Os pedidos desta semana já fecharam. Volte na próxima semana!"
+                : "Não estamos recebendo pedidos agora. Você ainda pode ver o cardápio."}
             </p>
           </div>
           {podePedir && (
@@ -219,6 +222,17 @@ export default function Loja({ config, entrega, estoque, produtos, categorias, m
         </section>
       )}
 
+      <AvisoAjustes className="mx-5 mt-5" />
+
+      {podePedir && produtos.length === 0 && (
+        <div className="cartao mx-5 mt-5 p-6 text-center">
+          <p className="text-xl font-semibold">O cardápio da semana está sendo preparado</p>
+          <p className="mt-2" style={{ color: "var(--cacau-suave)" }}>
+            Logo aparecem aqui os bolos disponíveis. Volte daqui a pouco!
+          </p>
+        </div>
+      )}
+
       {!termo && config.aviso && (
         <div className="mx-5 mt-5 rounded-3xl px-6 py-6" style={{ background: "var(--cacau)", color: "#fff" }}>
           <p className="fonte-marca text-2xl leading-tight">{config.aviso}</p>
@@ -256,7 +270,7 @@ export default function Loja({ config, entrega, estoque, produtos, categorias, m
           produto={aberto}
           categoria={categorias.find((c) => c.id === aberto.category)?.name}
           podePedir={podePedir}
-          maximo={estoque ? Math.max(0, estoque[aberto.id] - (carrinho.itens.find((i) => i.id === aberto.id)?.quantidade || 0)) : 50}
+          maximo={Math.max(0, carrinho.maximo(aberto.id, estoque) - (carrinho.itens.find((i) => i.id === aberto.id)?.quantidade || 0))}
           onFechar={() => setAberto(null)}
           onAdicionar={(qtd) => {
             carrinho.adicionar(aberto, qtd);
@@ -268,15 +282,7 @@ export default function Loja({ config, entrega, estoque, produtos, categorias, m
   );
 }
 
-function StatusLoja({ aberta, prontaEntrega }) {
-  if (aberta && prontaEntrega) {
-    return (
-      <span className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold" style={{ background: "#fdecc8", color: "#7a4b00" }}>
-        <span className="h-2.5 w-2.5 rounded-full" style={{ background: "#c77d00" }} aria-hidden="true" />
-        Pronta entrega
-      </span>
-    );
-  }
+function StatusLoja({ aberta }) {
   return (
     <span
       className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold"
@@ -299,13 +305,21 @@ function Atalho({ rotulo, onClick, children }) {
   );
 }
 
-function CartaoProduto({ produto, largo, maisPedido, podePedir, restam, quantidade, onAbrir, onAdicionar, onAlterar }) {
-  const noLimite = restam != null && quantidade >= restam;
+function CartaoProduto({ produto, largo, maisPedido, podePedir, maximo, quantidade, onAbrir, onAdicionar, onAlterar }) {
+  // maximo: quantos deste bolo esta pessoa pode ter na sacola (null = loja fechada)
+  const restam = maximo == null ? null : Math.max(0, maximo - quantidade);
+  const esgotado = maximo === 0;
+  const noLimite = restam != null && restam <= 0;
   return (
     <article className={`cartao flex flex-col overflow-hidden ${largo ? "min-w-0" : "w-[17rem] shrink-0 snap-start md:w-auto"}`}>
       <button type="button" onClick={onAbrir} className="relative block" aria-label={`Ver detalhes de ${produto.name}`}>
-        <FotoProduto produto={produto} className="aspect-square w-full" tamanho="text-7xl" />
-        {maisPedido && (
+        <FotoProduto produto={produto} className={`aspect-square w-full ${esgotado ? "opacity-50 grayscale" : ""}`} tamanho="text-7xl" />
+        {esgotado && (
+          <span className="absolute inset-x-0 top-1/2 mx-auto w-max -translate-y-1/2 rounded-full bg-white px-4 py-1.5 font-semibold shadow" style={{ color: "var(--cacau)" }}>
+            Esgotado
+          </span>
+        )}
+        {maisPedido && !esgotado && (
           <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold shadow" style={{ color: "var(--morango)" }}>
             Mais pedido
           </span>
@@ -317,9 +331,15 @@ function CartaoProduto({ produto, largo, maisPedido, podePedir, restam, quantida
           <p className="mt-1 text-[1.15rem]" style={{ color: "var(--morango)" }}>
             {formatarPreco(produto.price)}
           </p>
-          {restam != null && (
+          {restam != null && !esgotado && (
             <p className="mt-1 text-sm font-semibold" style={{ color: "#7a4b00" }}>
-              {restam === 1 ? "Resta 1 unidade" : `Restam ${restam} unidades`}
+              {quantidade > 0 && restam === 0
+                ? "Você pegou as últimas"
+                : restam === 1
+                ? "Resta 1 unidade"
+                : restam <= 5
+                ? `Restam ${restam} unidades`
+                : `${restam} disponíveis`}
             </p>
           )}
         </button>
@@ -344,8 +364,8 @@ function CartaoProduto({ produto, largo, maisPedido, podePedir, restam, quantida
                 </button>
               </div>
             ) : (
-              <button type="button" className="botao-rosa w-full" onClick={onAdicionar}>
-                Adicionar
+              <button type="button" className="botao-rosa w-full disabled:opacity-50" onClick={onAdicionar} disabled={esgotado}>
+                {esgotado ? "Esgotado" : "Adicionar"}
               </button>
             )}
           </div>
@@ -415,7 +435,7 @@ function DetalheProduto({ produto, categoria, podePedir, maximo = 50, onFechar, 
           <div className="shrink-0 px-6 pb-6 pt-4" style={{ borderTop: "1px solid var(--linha)", paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
           {podePedir && maximo < 1 && (
             <p className="rounded-xl px-4 py-3" style={{ background: "#fdecc8", color: "#7a4b00" }}>
-              Você já colocou na sacola todas as unidades que restam.
+              Não há mais unidades disponíveis deste bolo (as que restavam já estão em sacolas ou pedidos).
             </p>
           )}
           {podePedir && maximo >= 1 && (

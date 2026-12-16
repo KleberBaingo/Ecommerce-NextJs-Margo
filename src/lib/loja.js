@@ -5,6 +5,7 @@ import { proximaEntrega } from "@/lib/entrega";
 import { gerarPix } from "@/lib/pix";
 import { linkWhatsapp } from "@/lib/whatsapp";
 import { formatarPreco } from "@/lib/entrega";
+import { expirarPedidos } from "@/lib/estoque";
 
 export async function carregarConfig() {
   const { data } = await supabase.from("configuracoes").select("*").eq("id", 1).single();
@@ -18,10 +19,10 @@ export function configPublica(config) {
     empresa: config.empresa || "",
     whatsapp: config.whatsapp || "",
     dia_entrega: config.dia_entrega ?? 5,
-    dia_limite: config.dia_limite ?? 4,
-    hora_limite: config.hora_limite || "18:00",
+    dia_limite: config.dia_limite ?? 5,
+    hora_limite: config.hora_limite || "07:00",
     loja_aberta: config.loja_aberta !== false,
-    estoque_ate: config.estoque_ate || "07:00",
+    fechar_sozinha: config.fechar_sozinha !== false,
     aviso: config.aviso || "",
     pix_configurado: !!(config.pix_chave && config.pix_nome && config.pix_cidade),
   };
@@ -43,9 +44,10 @@ export function entregaAtual(config) {
 /** Dados do pedido para a tela de pagamento (com Pix e link do WhatsApp). */
 export async function carregarPedido(id, config) {
   if (!supabaseAdmin) return null;
+  await expirarPedidos();
   const { data: pedidos } = await supabaseAdmin
     .from("pedidos")
-    .select("id, codigo, cliente_nome, itens, total, status, data_entrega, created_at, cancelado_por, codigo_entrega")
+    .select("id, codigo, cliente_nome, itens, total, status, data_entrega, created_at, cancelado_por, codigo_entrega, pagar_ate")
     .eq("id", id)
     .limit(1);
   const pedido = pedidos?.[0];
@@ -74,12 +76,12 @@ export async function maisPedidos({ dias = 42, limite = 4 } = {}) {
     .from("pedidos")
     .select("itens, status")
     .gte("created_at", desde)
-    .neq("status", "cancelado")
+    .not("status", "in", "(cancelado,nao_pago)")
     .limit(2000);
   if (error || !data) return [];
   const contagem = {};
   for (const p of data) {
-    if (p.status === "cancelado") continue;
+    if (p.status === "cancelado" || p.status === "nao_pago") continue;
     for (const i of p.itens || []) contagem[i.id] = (contagem[i.id] || 0) + Number(i.quantidade || 0);
   }
   return Object.entries(contagem)

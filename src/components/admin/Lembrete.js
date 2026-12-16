@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MessageCircle } from "lucide-react";
-import { DIAS, formatarData, formatarHora, formatarLimite, proximaEntrega } from "@/lib/entrega";
+import { DIAS, formatarData, formatarLimite, proximaEntrega } from "@/lib/entrega";
 
 // Mensagens prontas para mandar no grupo da empresa pelo WhatsApp
 export default function Lembrete({ config }) {
@@ -15,7 +15,7 @@ export default function Lembrete({ config }) {
     prazo: entrega
       ? `🍰 ${nome}: os pedidos para ${formatarData(entrega.data)} vão até ${formatarLimite(config)}!\nEscolha seus bolos aqui: ${site}`
       : `🍰 ${nome}: confira o cardápio da semana: ${site}`,
-    estoque: `🍰 Sobraram alguns bolos para a entrega de ${dia}! Dá para pedir até ${formatarHora(config.estoque_ate || "07:00")} de ${dia}, enquanto durar o estoque: ${site}`,
+    estoque: `🍰 Ainda tem bolo para a entrega de ${dia}! Dá para pedir até ${formatarLimite(config)}, enquanto durar o estoque: ${site}`,
   };
   const link = `https://wa.me/?text=${encodeURIComponent(mensagens[tipo])}`;
 
@@ -25,7 +25,7 @@ export default function Lembrete({ config }) {
       <div className="mt-2 inline-flex rounded-xl bg-[#fbf5f4] p-1">
         {[
           ["prazo", "Prazo da semana"],
-          ["estoque", "Sobrou estoque"],
+          ["estoque", "Ainda tem bolo"],
         ].map(([v, r]) => (
           <button
             key={v}

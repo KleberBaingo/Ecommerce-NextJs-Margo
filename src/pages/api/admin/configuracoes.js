@@ -1,5 +1,10 @@
 import { adminRoute } from "@/lib/adminApi";
 import { chaveValida } from "@/lib/pix";
+import { proximaEntrega } from "@/lib/entrega";
+import { estadoLoja } from "@/lib/estoque";
+
+// Configurações com o estado calculado (ex.: se fechou sozinha depois do prazo)
+const comEstado = (c) => ({ ...c, estado: estadoLoja(c) });
 
 const TIPOS = ["cpf", "cnpj", "telefone", "email", "aleatoria"];
 const texto = (v, max) => {
@@ -13,20 +18,20 @@ export default adminRoute({
     if (typeof req.body?.loja_aberta !== "boolean") {
       return res.status(400).json({ error: "Informe se a loja está aberta ou fechada." });
     }
-    const { data, error } = await db
-      .from("configuracoes")
-      .update({ loja_aberta: req.body.loja_aberta, updated_at: new Date().toISOString() })
-      .eq("id", 1)
-      .select("*")
-      .single();
+    const { data: atual, error: erroAtual } = await db.from("configuracoes").select("*").eq("id", 1).single();
+    if (erroAtual) throw erroAtual;
+    const campos = { loja_aberta: req.body.loja_aberta, updated_at: new Date().toISOString() };
+    // Ao abrir, a loja passa a vender para a próxima entrega (e fecha sozinha no prazo dela)
+    if (req.body.loja_aberta) campos.aberta_para = proximaEntrega(atual)?.data || null;
+    const { data, error } = await db.from("configuracoes").update(campos).eq("id", 1).select("*").single();
     if (error) throw error;
-    return res.status(200).json(data);
+    return res.status(200).json(comEstado(data));
   },
 
   async GET(req, res, db) {
     const { data, error } = await db.from("configuracoes").select("*").eq("id", 1).single();
     if (error) throw error;
-    return res.status(200).json(data);
+    return res.status(200).json(comEstado(data));
   },
 
   async PUT(req, res, db) {
@@ -46,8 +51,8 @@ export default adminRoute({
       dia_entrega: dia(b.dia_entrega),
       dia_limite: dia(b.dia_limite),
       hora_limite: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.hora_limite || "") ? b.hora_limite : null,
-      estoque_ate: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.estoque_ate || "") ? b.estoque_ate : "07:00",
       loja_aberta: b.loja_aberta !== false,
+      fechar_sozinha: b.fechar_sozinha !== false,
       aviso: texto(b.aviso, 300),
       updated_at: new Date().toISOString(),
     };
@@ -60,8 +65,13 @@ export default adminRoute({
     if (campos.whatsapp && campos.whatsapp.replace(/\D/g, "").length < 10) {
       return res.status(400).json({ error: "Informe o WhatsApp com DDD." });
     }
+    // Abrindo agora (ou mudou o prazo com a loja aberta): vale para a próxima entrega
+    const { data: atual } = await db.from("configuracoes").select("loja_aberta, aberta_para").eq("id", 1).single();
+    if (campos.loja_aberta && (!atual?.loja_aberta || !estadoLoja({ ...atual, ...campos }).aberta)) {
+      campos.aberta_para = proximaEntrega(campos)?.data || null;
+    }
     const { data, error } = await db.from("configuracoes").update(campos).eq("id", 1).select("*").single();
     if (error) throw error;
-    return res.status(200).json(data);
+    return res.status(200).json(comEstado(data));
   },
 });

@@ -38,8 +38,8 @@ Arquivos de regra mais importantes em `src/lib/`:
 
 | Arquivo | O que faz |
 |---|---|
-| `entrega.js` | Próxima entrega, entrega da semana, janela da pronta entrega e formatação de datas/horas/preços (sempre no horário de Brasília) |
-| `estoque.js` | Quanto sobra por bolo numa entrega e a situação da loja (`normal`, `estoque` ou `fechada`) |
+| `entrega.js` | Próxima entrega, entrega da semana, prazo de uma entrega (`limiteDaEntrega`, `prazoPassou`) e formatação de datas/horas/preços (sempre no horário de Brasília) |
+| `estoque.js` | Quanto dá para pedir por bolo (estoque − pedidos − reservas de outras sacolas), situação da loja (`aberta` ou `fechada`, com o motivo `painel` ou `prazo`) e `expirarPedidos()`, que passa para `nao_pago` os pedidos com o prazo do Pix vencido. Reserva: 60 min; Pix: 30 min |
 | `loja.js` | Lê configurações, cardápio e pedidos para as páginas; `maisPedidos()` conta os bolos mais pedidos nas últimas semanas |
 | `telefone.js` | Formata o WhatsApp enquanto se digita |
 | `pix.js` | Monta o código Pix (BR Code com CRC16) |
@@ -56,9 +56,10 @@ Arquivos de regra mais importantes em `src/lib/`:
 
 | Rota | Método | O que faz |
 |---|---|---|
-| `/api/pedidos` | POST | Cria o pedido. Recalcula preços e custos pelo banco, confere loja aberta e estoque, liga à conta se houver login e avisa os administradores |
+| `/api/pedidos` | POST | Cria o pedido com `pagar_ate` (agora + 30 min). Recebe o id da `sacola` para não contar a própria reserva e apaga a reserva depois. Recalcula preços e custos pelo banco, confere loja aberta e estoque, liga à conta se houver login e avisa os administradores |
 | `/api/pedidos?ids=` | GET | Resumo dos pedidos cujos ids o aparelho guardou (até 30) |
 | `/api/pedidos/[id]` | PATCH | `{acao: "informar_pagamento" \| "cancelar"}`; só funciona com o pedido aguardando Pix |
+| `/api/reservas` | GET, PUT | `?sacola=` / `{sacola, itens}`. Reserva os bolos da sacola por 1 hora (o que couber no estoque) e devolve o que ficou, o máximo de cada bolo para essa sacola e `expira_em`. Loja fechada apaga a reserva |
 | `/api/loja/situacao` | GET | Assinatura da situação atual da loja, para a página saber se precisa se atualizar |
 | `/api/conta` | GET, PUT | Dados do cliente logado |
 | `/api/conta/pedidos` | GET, POST | Pedidos da conta; o POST liga à conta os pedidos feitos antes no aparelho |
@@ -72,11 +73,11 @@ Todas passam por `adminRoute` (`src/lib/adminApi.js`), que confere a sessão e s
 |---|---|---|
 | `/api/admin/pedidos` | GET, PUT | Pedidos de uma data de entrega e o nome da loja; muda o status (ao marcar como pago, gera o código de entrega). Não devolve o código de entrega |
 | `/api/admin/entregas` | GET, POST, PUT | Pedidos pagos a entregar e o andamento da entrega do dia (entregues de quantos); busca pelo código; conclui se o código bater |
-| `/api/admin/estoque` | GET, PUT | Produzido, pedido e sobra por bolo, com foto e categoria; salva as quantidades (0 ou vazio tira do estoque) |
+| `/api/admin/estoque` | GET, PUT | Estoque, pedidos, bolos em sacolas e disponível por bolo, com foto e categoria, e o estado da loja; salva as quantidades (0 ou vazio tira do estoque) |
 | `/api/admin/products` | POST, PUT, PATCH, DELETE | Cria, edita e exclui produtos (com preço, custo e "no cardápio"); o PATCH só liga ou desliga o "no cardápio" |
 | `/api/admin/categories` | POST, PUT, DELETE | Cria, renomeia e exclui categorias (recusa excluir categoria com bolos) |
 | `/api/admin/images` | GET, POST, DELETE | Lista as fotos de um produto, gera um link de envio de uso único e apaga fotos |
-| `/api/admin/configuracoes` | GET, PUT, PATCH | Lê e salva as configurações; o PATCH só abre/fecha a loja |
+| `/api/admin/configuracoes` | GET, PUT, PATCH | Lê e salva as configurações (com `estado`: aberta ou fechada e o motivo); o PATCH só abre/fecha a loja. Abrir grava `aberta_para` com a próxima entrega |
 | `/api/admin/financeiro` | GET | Totais, fatias do gráfico e vendas por produto de um período |
 | `/api/admin/notificacoes` | POST, DELETE | Inscreve ou remove um aparelho dos avisos |
 | `/api/admin/pix-teste` | POST | Gera um Pix de R$ 1,00 com os dados digitados nas Configurações, para conferir no banco |
@@ -87,10 +88,11 @@ Todas passam por `adminRoute` (`src/lib/adminApi.js`), que confere a sessão e s
 |---|---|---|
 | `categorias` | Nome (as colunas antigas `parentCategory` e `properties` ficam vazias e não são usadas) | Sim |
 | `produtos` | Nome, descrição, preço, custo, fotos (`product_images`, lista de URLs), categoria e se está no cardápio (`ativo`) (a coluna antiga `productProperties` fica vazia e não é usada) | Sim |
-| `configuracoes` | Uma linha só: nome da loja, empresa, WhatsApp, Pix, dias e horários, loja aberta, aviso | Sim |
-| `pedidos` | Número, cliente, itens (com nome, preço e custo da hora), total, status, data de entrega, código de entrega, datas de cada mudança, conta do cliente | Não |
+| `configuracoes` | Uma linha só: nome da loja, empresa, WhatsApp, Pix, dias e horários, loja aberta, `fechar_sozinha`, `aberta_para` (entrega para a qual a loja foi aberta), aviso. A coluna `estoque_ate` não é mais usada | Sim |
+| `pedidos` | Número, cliente, itens (com nome, preço e custo da hora), total, status, data de entrega, código de entrega, datas de cada mudança, `pagar_ate` (prazo do Pix), `nao_pago_em`, conta do cliente | Não |
 | `clientes` | E-mail (minúsculo), nome, WhatsApp e setor de quem entrou com Google | Não |
 | `estoque_semana` | Quantidade produzida por bolo e data de entrega | Não |
+| `reservas` | Bolos separados em cada sacola (`sacola`, `produto_id`, `data_entrega`, `quantidade`, `expira_em`) | Não |
 | `notificacoes_inscricoes` | Aparelhos dos administradores inscritos nos avisos | Não |
 
 - **Segurança (RLS):** todas as tabelas têm RLS ligado. A chave pública só lê `categorias`, `produtos` e `configuracoes`. Todo o resto, inclusive qualquer gravação, passa pelo servidor com a chave secreta (`src/lib/supabaseAdmin.js`), que nunca vai para o navegador.

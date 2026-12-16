@@ -10,7 +10,7 @@ Endereço: https://margo-bolos.vercel.app (painel em `/admin`).
 |---|---|---|
 | [Loja (cliente)](loja.md) | Quem compra | Cardápio, sacola, Pix, acompanhamento do pedido, conta Google, perfil |
 | [Painel (administração)](painel.md) | Margo e administradores | Cada tela do painel e o que dá para fazer nela |
-| [Regras de funcionamento](regras.md) | Todos | Prazos, pronta entrega, status dos pedidos, código de entrega, contas do financeiro |
+| [Regras de funcionamento](regras.md) | Todos | Prazos, venda pelo estoque, reserva na sacola, prazo do Pix, status dos pedidos, código de entrega, contas do financeiro |
 | [Parte técnica](tecnico.md) | Quem mexe no código | Tecnologias, pastas, rotas da API, banco de dados, segurança, publicação, testes |
 | [Registro de mudanças](mudancas.md) | Todos | O que entrou, mudou ou saiu, PR por PR |
 

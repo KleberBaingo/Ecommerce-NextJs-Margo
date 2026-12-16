@@ -2,7 +2,7 @@
 // nunca confiando no valor que veio do navegador.
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { carregarConfig } from "@/lib/loja";
-import { disponivelNaEntrega, situacaoLoja } from "@/lib/estoque";
+import { MINUTOS_PAGAR, disponivelNaEntrega, expirarPedidos, situacaoLoja } from "@/lib/estoque";
 import { notificarAdmins } from "@/lib/notificacoes";
 import { formatarPreco } from "@/lib/entrega";
 import { atualizarCliente, clienteDaSessao } from "@/lib/clientes";
@@ -17,6 +17,7 @@ async function listar(req, res) {
     .filter((id) => UUID.test(id))
     .slice(0, 30);
   if (!ids.length) return res.status(200).json([]);
+  await expirarPedidos();
   const { data, error } = await supabaseAdmin
     .from("pedidos")
     .select("id, codigo, status, total, data_entrega, created_at, itens, codigo_entrega")
@@ -75,13 +76,17 @@ export default async function handler(req, res) {
     if (config.loja_aberta === false) {
       return res.status(409).json({ error: "A loja não está recebendo pedidos agora." });
     }
-    const entrega = await situacaoLoja(config);
-    if (entrega.modo === "fechada") return res.status(409).json({ error: "Não há data de entrega disponível." });
+    // A sacola de quem pede: as reservas dela valem para ela
+    const sacola = /^[0-9a-f-]{36}$/i.test(String(body.sacola || "")) ? body.sacola : null;
+    const entrega = await situacaoLoja(config, { sacola });
+    if (entrega.modo === "fechada") {
+      return res.status(409).json({ error: "A loja fechou para esta semana. Sua sacola fica salva para a próxima." });
+    }
 
-    // Pronta entrega: só o que ainda tem no estoque
+    // Só o que tem no estoque (descontando pedidos e reservas de outras sacolas)
     const semEstoque = (disp) =>
       [...quantidades].filter(([id, q]) => (disp[id] || 0) < q).map(([id]) => id);
-    if (entrega.modo === "estoque" && semEstoque(entrega.disponivel).length) {
+    if (semEstoque(entrega.disponivel).length) {
       return res.status(409).json({
         error: "Algum bolo da sacola acabou ou não tem a quantidade pedida. Revise a sacola.",
         semEstoque: semEstoque(entrega.disponivel),
@@ -128,20 +133,23 @@ export default async function handler(req, res) {
         itens,
         total,
         data_entrega: entrega.data,
+        // Prazo para avisar o Pix; depois disso vira "não pago" e o estoque volta
+        pagar_ate: new Date(Date.now() + MINUTOS_PAGAR * 60000).toISOString(),
       })
       .select("id, codigo")
       .single();
     if (erroPedido) throw erroPedido;
 
     // Dois pedidos ao mesmo tempo podem passar do estoque: confere de novo e desfaz se passou
-    if (entrega.modo === "estoque") {
-      const { produzido, vendido } = await disponivelNaEntrega(entrega.data);
-      const passou = [...quantidades.keys()].some((id) => (vendido[id] || 0) > (produzido[id] || 0));
-      if (passou) {
-        await supabaseAdmin.from("pedidos").delete().eq("id", pedido.id);
-        return res.status(409).json({ error: "Acabou o estoque de algum bolo enquanto você pedia. Revise a sacola." });
-      }
+    const { produzido, vendido } = await disponivelNaEntrega(entrega.data);
+    const passou = [...quantidades.keys()].some((id) => (vendido[id] || 0) > (produzido[id] || 0));
+    if (passou) {
+      await supabaseAdmin.from("pedidos").delete().eq("id", pedido.id);
+      return res.status(409).json({ error: "Acabou o estoque de algum bolo enquanto você pedia. Revise a sacola." });
     }
+
+    // O pedido agora segura os bolos: a reserva da sacola não é mais necessária
+    if (sacola) await supabaseAdmin.from("reservas").delete().eq("sacola", sacola);
 
     await notificarAdmins({
       titulo: `Pedido #${pedido.codigo}: ${formatarPreco(total)}`,

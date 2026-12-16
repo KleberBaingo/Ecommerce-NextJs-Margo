@@ -27,7 +27,7 @@ export default function Etiquetas() {
   }, []);
 
   const pedidos = (dados?.pedidos || [])
-    .filter((p) => (incluirPendentes ? p.status !== "cancelado" : ["pago", "entregue"].includes(p.status)))
+    .filter((p) => (incluirPendentes ? !["cancelado", "nao_pago"].includes(p.status) : ["pago", "entregue"].includes(p.status)))
     .sort((a, b) =>
       ordem === "setor"
         ? (a.cliente_setor || "~").localeCompare(b.cliente_setor || "~") || a.cliente_nome.localeCompare(b.cliente_nome)

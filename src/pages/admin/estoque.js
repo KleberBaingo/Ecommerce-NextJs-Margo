@@ -2,22 +2,24 @@ import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus, Search, Wand2 } from "lucide-react";
 import Layout from "@/components/Layout";
 import { adminFetch } from "@/lib/adminClient";
-import { DIAS, formatarData, formatarHora, janelaEstoque } from "@/lib/entrega";
+import { DIAS, formatarData, formatarHora } from "@/lib/entrega";
 
-// Situação de cada bolo, a partir do que foi produzido e do que já foi pedido
-function situacao(produzido, pedido) {
+// Situação de cada bolo: o estoque menos o que já foi pedido e o que está nas sacolas dos clientes
+function situacao(produzido, pedido, reservado = 0) {
   if (!produzido && !pedido) return { chave: "fora", rotulo: "Fora do estoque", cor: "bg-[#f3eeec] text-[#85695e]" };
   if (!produzido) return { chave: "informar", rotulo: `Informe a produção`, cor: "bg-[#fdecc8] text-[#7a4b00]" };
   if (produzido < pedido) return { chave: "faltam", rotulo: `Faltam ${pedido - produzido}`, cor: "bg-[#fde2e2] text-[#9b1c1c]" };
-  if (produzido === pedido) return { chave: "vendido", rotulo: "Tudo vendido", cor: "bg-[#efe6e3] text-[#4a2a1f]" };
-  return { chave: "sobra", rotulo: `Sobra${produzido - pedido === 1 ? "" : "m"} ${produzido - pedido}`, cor: "bg-[#e1f2e5] text-[#1f6a35]" };
+  const livre = produzido - pedido - reservado;
+  if (livre <= 0) return { chave: "vendido", rotulo: reservado ? "Esgotado (tem bolo em sacolas)" : "Esgotado", cor: "bg-[#efe6e3] text-[#4a2a1f]" };
+  return { chave: "sobra", rotulo: `Disponíve${livre === 1 ? "l" : "is"} ${livre}`, cor: "bg-[#e1f2e5] text-[#1f6a35]" };
 }
 
 const FILTROS = [
   { chave: "todos", rotulo: "Todos" },
   { chave: "atencao", rotulo: "Precisam de atenção", teste: (s) => s.chave === "faltam" || s.chave === "informar" },
   { chave: "pedidos", rotulo: "Com pedidos", teste: (_, p) => p.pedido > 0 },
-  { chave: "sobra", rotulo: "Sobrando", teste: (s) => s.chave === "sobra" },
+  { chave: "sobra", rotulo: "Disponíveis", teste: (s) => s.chave === "sobra" },
+  { chave: "esgotados", rotulo: "Esgotados", teste: (s) => s.chave === "vendido" },
 ];
 
 export default function Estoque() {
@@ -54,7 +56,7 @@ export default function Estoque() {
   }, [alterados.length]);
 
   const produtos = useMemo(
-    () => (dados?.produtos || []).map((p) => ({ ...p, qtd: valores[p.id] ?? 0, sit: situacao(valores[p.id] ?? 0, p.pedido) })),
+    () => (dados?.produtos || []).map((p) => ({ ...p, qtd: valores[p.id] ?? 0, sit: situacao(valores[p.id] ?? 0, p.pedido, p.reservado) })),
     [dados, valores]
   );
 
@@ -78,8 +80,13 @@ export default function Estoque() {
   }, [dados, visiveis]);
 
   const totais = produtos.reduce(
-    (t, p) => ({ pedidos: t.pedidos + p.pedido, produzidos: t.produzidos + p.qtd, sobra: t.sobra + Math.max(0, p.qtd - p.pedido) }),
-    { pedidos: 0, produzidos: 0, sobra: 0 }
+    (t, p) => ({
+      pedidos: t.pedidos + p.pedido,
+      produzidos: t.produzidos + p.qtd,
+      sacolas: t.sacolas + (p.reservado || 0),
+      sobra: t.sobra + Math.max(0, p.qtd - p.pedido - (p.reservado || 0)),
+    }),
+    { pedidos: 0, produzidos: 0, sacolas: 0, sobra: 0 }
   );
   const semProducao = produtos.filter((p) => p.pedido > 0 && p.qtd < p.pedido);
 
@@ -106,7 +113,7 @@ export default function Estoque() {
         body: { data: dados.data, itens: alterados.map((id) => ({ id, quantidade: valores[id] > 0 ? valores[id] : "" })) },
       });
       await carregar();
-      setMsg({ texto: "Estoque salvo. O que sobrar aparece na loja como pronta entrega depois do prazo dos pedidos." });
+      setMsg({ texto: "Estoque salvo. A loja já mostra as quantidades novas para os clientes." });
     } catch (e) {
       setMsg({ erro: true, texto: e.message });
     }
@@ -114,7 +121,8 @@ export default function Estoque() {
   }
 
   const c = dados?.config;
-  const agoraProntaEntrega = c ? Boolean(janelaEstoque(c)) : false;
+  const estado = dados?.estado;
+  const aberta = Boolean(estado?.aberta);
 
   return (
     <Layout>
@@ -129,32 +137,25 @@ export default function Estoque() {
             </div>
             <span
               className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ${
-                agoraProntaEntrega ? "bg-[#fdecc8] text-[#7a4b00]" : "bg-white text-[#4a2a1f]"
+                aberta ? "bg-white text-[#1f6a35]" : "bg-white text-[#9b1c1c]"
               }`}
             >
-              <span className={`h-2.5 w-2.5 rounded-full ${agoraProntaEntrega ? "bg-[#c77d00]" : "bg-[#2f8a4a]"}`} aria-hidden="true" />
-              {agoraProntaEntrega ? "Pronta entrega agora" : "Recebendo pedidos"}
+              <span className={`h-2.5 w-2.5 rounded-full ${aberta ? "bg-[#2f8a4a]" : "bg-[#b4234f]"}`} aria-hidden="true" />
+              {aberta ? "Loja aberta" : estado?.motivo === "prazo" ? "Fechou no prazo" : "Loja fechada"}
             </span>
           </div>
 
-          {/* As duas fases da semana */}
-          <ol className="mt-5 grid gap-2 sm:grid-cols-2">
-            <Fase
-              ativa={!agoraProntaEntrega}
-              titulo="Pedidos normais"
-              texto={`Até ${DIAS[c.dia_limite ?? 4]}, ${formatarHora(c.hora_limite)}. Informe a produção até quinta às 19h.`}
-            />
-            <Fase
-              ativa={agoraProntaEntrega}
-              titulo="Pronta entrega"
-              texto={`Até ${DIAS[c.dia_entrega ?? 5]}, ${formatarHora(c.estoque_ate || "07:00")}. A loja vende só o que sobrar.`}
-            />
-          </ol>
+          <p className="mt-3 text-[#4a2a1f]">
+            {aberta
+              ? `Os clientes só conseguem pedir o que está neste estoque. Pedidos até ${DIAS[c.dia_limite ?? 5]}, ${formatarHora(c.hora_limite || "07:00")}.`
+              : "A loja está fechada. Você pode deixar o estoque pronto: ele aparece para os clientes quando a loja abrir."}
+          </p>
 
-          <dl className="mt-4 grid grid-cols-3 gap-2">
+          <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Numero rotulo="No estoque" valor={totais.produzidos} />
             <Numero rotulo="Pedidos" valor={totais.pedidos} />
-            <Numero rotulo="Produzidos" valor={totais.produzidos} />
-            <Numero rotulo="Sobrando" valor={totais.sobra} destaque />
+            <Numero rotulo="Em sacolas" valor={totais.sacolas} />
+            <Numero rotulo="Disponíveis" valor={totais.sobra} destaque />
           </dl>
         </section>
       )}
@@ -251,19 +252,6 @@ export default function Estoque() {
   );
 }
 
-function Fase({ ativa, titulo, texto }) {
-  return (
-    <li className={`rounded-2xl p-3 ${ativa ? "bg-white shadow-sm" : "bg-white/40"}`}>
-      <p className="flex items-center gap-2 font-semibold">
-        <span className={`h-2.5 w-2.5 rounded-full ${ativa ? "bg-[#b4234f]" : "bg-[#d9c4bd]"}`} aria-hidden="true" />
-        {titulo}
-        {ativa && <span className="text-sm font-normal text-[#b4234f]">agora</span>}
-      </p>
-      <p className="mt-1 text-sm text-[#6e5146]">{texto}</p>
-    </li>
-  );
-}
-
 function Numero({ rotulo, valor, destaque }) {
   return (
     <div className={`rounded-2xl p-3 text-center ${destaque ? "bg-[#4a2a1f] text-white" : "bg-white"}`}>
@@ -291,6 +279,7 @@ function CartaoBolo({ p, alterado, onMudar }) {
         <p className="font-semibold leading-snug">{p.nome}</p>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[#85695e]">
           {p.pedido} {p.pedido === 1 ? "pedido" : "pedidos"}
+          {p.reservado > 0 && <span>· {p.reservado} em sacolas</span>}
           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${p.sit.cor}`}>{p.sit.rotulo}</span>
           {p.pedido > 0 && p.qtd < p.pedido && (
             <button

@@ -40,7 +40,8 @@ A loja só vende o que a Margo cadastrou no estoque da semana.
 
 ## Loja aberta ou fechada
 
-- Com a loja **fechada** (pela tela Início ou por Configurações), o cardápio continua visível, mas o botão de pedir some e o servidor recusa novos pedidos.
+- Com a loja **fechada** (pela tela Início ou por Configurações), aparecem só os bolos que já estão no estoque da próxima entrega, sem quantidade e sem botão de pedir, e o servidor recusa novos pedidos. Sem nada no estoque, aparece "A loja está fechada". O cardápio completo nunca aparece para o cliente.
+- **Só o interruptor abre a loja:** salvar outra coisa em Configurações (o Pix, por exemplo) com a loja fechada não abre a loja.
 - **Fecha sozinha no prazo:** ao abrir a loja, ela fica aberta para a próxima entrega. Quando passa o prazo (sexta, 7h), ela fecha sozinha e a loja mostra "Os pedidos desta semana já fecharam". Na semana seguinte, a Margo abre de novo na tela Início.
 - **Desligar o fechamento automático:** em Configurações, o interruptor **Fechar a loja sozinha depois do prazo**. Desligado, a loja não fecha no prazo e os pedidos passam para a entrega da semana seguinte.
 - Fechar a loja apaga as reservas das sacolas; as sacolas ficam salvas nos aparelhos.

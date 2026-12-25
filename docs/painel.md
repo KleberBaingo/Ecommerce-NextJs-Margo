@@ -16,8 +16,8 @@ Endereço: https://margo-bolos.vercel.app/admin
 
 ## Início
 
-- **Abrir/fechar a loja:** cartão "Loja aberta para pedidos" (verde), "Loja fechou sozinha no prazo" ou "Loja fechada", com a entrega e o prazo, e o botão **Fechar loja** / **Abrir loja**. Ao abrir, a loja vende para a próxima entrega e fecha sozinha no prazo (se o fechamento automático estiver ligado em Configurações). Fechada, a loja mostra o cardápio mas não aceita pedidos. Veja [Loja aberta ou fechada](regras.md#loja-aberta-ou-fechada).
-- **Próxima entrega:** a data, o botão **Ver pedidos** e três números: pedidos (com o total de unidades), vendido e recebido.
+- **Abrir/fechar a loja:** cartão "Loja aberta para pedidos" (verde), "Loja fechou sozinha no prazo" ou "Loja fechada", com a entrega e o prazo, e o botão **Fechar loja** / **Abrir loja**. Ao abrir, a loja vende para a próxima entrega e fecha sozinha no prazo (se o fechamento automático estiver ligado em Configurações). Fechada, a loja mostra só os bolos do estoque da próxima entrega e não aceita pedidos. Veja [Loja aberta ou fechada](regras.md#loja-aberta-ou-fechada).
+- **Próxima entrega:** é a entrega mais próxima (hoje ou depois) que ainda tem pedido em aberto; sem nenhum, a que está à venda. Assim, na sexta depois das 7h, o painel continua nos pedidos que vão ser entregues no dia. Pedidos e Etiquetas abrem na mesma data. Mostra a data, o botão **Ver pedidos** e três números: pedidos (com o total de unidades), vendido e recebido.
 - **Para fazer agora:** lista do que precisa de atenção, cada item com a contagem e o link para a tela certa:
   - clientes que avisaram que pagaram (abre Pedidos já filtrado em "Para conferir");
   - pedidos esperando o Pix;
@@ -65,7 +65,7 @@ Depois de cada ação aparece uma mensagem confirmando (ex.: "Pagamento do pedid
 
 A loja só vende o que está aqui. Veja [Venda pelo estoque](regras.md#venda-pelo-estoque).
 
-- **Topo:** a data da entrega, a situação da loja ("Loja aberta", "Fechou no prazo" ou "Loja fechada") e uma frase explicando: com a loja aberta, os clientes só pedem o que está no estoque, até o prazo; com ela fechada, dá para deixar o estoque pronto para quando abrir. Embaixo, quatro números: **No estoque**, **Pedidos**, **Em sacolas** (separado nas sacolas dos clientes, por até 1 hora) e **Disponíveis**.
+- **Topo:** a data da entrega, a situação da loja ("Loja aberta", "Fechou no prazo" ou "Loja fechada") e uma frase explicando: com a loja aberta, os clientes só pedem o que está no estoque, até o prazo; com ela fechada, dá para deixar o estoque pronto (os clientes já veem os bolos, mas só pedem quando a loja abrir). Embaixo, quatro números: **No estoque**, **Pedidos**, **Em sacolas** (separado nas sacolas dos clientes, por até 1 hora) e **Disponíveis**.
 - **Aviso de atenção:** se algum bolo tem menos estoque do que pedidos (por exemplo, depois de diminuir o estoque ou de confirmar um pagamento atrasado), aparece o aviso com o botão **Igualar aos pedidos**.
 - **Busca e filtros:** campo de busca por nome e os filtros Todos, Precisam de atenção, Com pedidos, Disponíveis e Esgotados, cada um com a contagem.
 - **Lista por categoria**, na ordem do cardápio. Cada bolo mostra foto, nome, quantos pedidos tem, quantos estão em sacolas e uma etiqueta de situação:
@@ -119,7 +119,7 @@ As regras das contas estão em [Contas do financeiro](regras.md#contas-do-financ
 
 ## Configurações
 
-- **Loja:** interruptor de loja recebendo pedidos (o mesmo da tela Início; mostra "Fechou sozinha no prazo" quando for o caso), nome da loja, empresa atendida e aviso no topo da loja.
+- **Loja:** interruptor de loja recebendo pedidos (o mesmo da tela Início; mostra como a loja está de verdade, inclusive "Fechou sozinha no prazo"), nome da loja, empresa atendida e aviso no topo da loja.
 - **Entrega e prazo:** dia da entrega, dia limite e horário limite dos pedidos (padrão: sexta, 7h) e o interruptor **Fechar a loja sozinha depois do prazo** (ligado por padrão; desligado, a loja fica aberta direto e os pedidos passam para a semana seguinte). Embaixo, uma frase resume as regras escolhidas ("pedidos até sexta, 7h para a entrega de sexta, ..., só do que estiver no estoque").
 - **Pagamento e contato:** WhatsApp que recebe os comprovantes, tipo e chave Pix, nome do recebedor (como aparece no banco) e cidade.
 - **Como a loja mostra:** prévia do topo da loja com as configurações digitadas (aberta ou fechada, entrega, prazo e aviso).

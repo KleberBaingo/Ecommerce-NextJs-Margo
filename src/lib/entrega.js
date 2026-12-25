@@ -26,6 +26,11 @@ function isoDia(d) {
   return d.toISOString().slice(0, 10);
 }
 
+/** O dia de hoje em Brasília, 'AAAA-MM-DD'. */
+export function hojeEmBrasilia(agora = new Date()) {
+  return isoDia(agoraEmBrasilia(agora));
+}
+
 /**
  * Retorna { data: 'AAAA-MM-DD', limite: Date(UTC-proxy) } da próxima entrega
  * cujo prazo de pedido ainda não passou.

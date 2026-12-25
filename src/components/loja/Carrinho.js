@@ -89,6 +89,25 @@ export function CarrinhoProvider({ children }) {
     }
   }, []);
 
+  // O estoque mudou (a página se atualizou): traz o máximo de cada bolo, sem mexer no prazo da
+  // reserva. Se a loja abriu ou fechou nesse meio tempo, refaz a reserva por inteiro.
+  const ultimo = useRef({ itens, reserva });
+  ultimo.current = { itens, reserva };
+  const atualizarLimites = useCallback(async () => {
+    if (!sacola.current || !ultimo.current.reserva) return;
+    try {
+      const res = await fetch(`/api/reservas?sacola=${sacola.current}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const r = await res.json();
+      if (r.aberta !== ultimo.current.reserva.aberta || r.data !== ultimo.current.reserva.data) {
+        return reservar(ultimo.current.itens);
+      }
+      setReserva((antes) => ({ ...antes, disponivel: r.disponivel }));
+    } catch {
+      // sem internet: confere na próxima atualização
+    }
+  }, [reservar]);
+
   // A cada mudança na sacola, reserva de novo (com uma pequena espera para juntar cliques)
   useEffect(() => {
     if (!carregado) return;
@@ -115,6 +134,7 @@ export function CarrinhoProvider({ children }) {
       limparAjustes: () => setAjustes([]),
       // Confere de novo com o servidor (ex.: a reserva venceu)
       reservarDeNovo: () => reservar(itens),
+      atualizarLimites,
       // Máximo deste bolo para esta sacola: o que o servidor disse, ou o estoque da página
       maximo(id, estoquePagina) {
         if (reserva?.aberta && reserva.disponivel && id in reserva.disponivel) return reserva.disponivel[id];
@@ -162,13 +182,22 @@ export function CarrinhoProvider({ children }) {
         });
       },
     };
-  }, [itens, carregado, reserva, ajustes, reservar]);
+  }, [itens, carregado, reserva, ajustes, reservar, atualizarLimites]);
 
   return <CarrinhoContext.Provider value={valor}>{children}</CarrinhoContext.Provider>;
 }
 
 export function useCarrinho() {
   return useContext(CarrinhoContext);
+}
+
+// Mantém o máximo de cada bolo igual ao estoque que a página acabou de receber
+export function useLimitesEmDia(estoque) {
+  const { atualizarLimites } = useCarrinho();
+  const chave = JSON.stringify(estoque || null);
+  useEffect(() => {
+    atualizarLimites();
+  }, [chave, atualizarLimites]);
 }
 
 // Aviso quando a sacola foi ajustada porque o estoque acabou

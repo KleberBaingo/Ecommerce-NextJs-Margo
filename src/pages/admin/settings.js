@@ -15,6 +15,9 @@ const TIPOS = [
 
 const CAMPOS = ["loja_aberta", "nome_loja", "empresa", "aviso", "dia_entrega", "dia_limite", "hora_limite", "fechar_sozinha", "whatsapp", "pix_tipo", "pix_chave", "pix_nome", "pix_cidade"];
 
+// O interruptor mostra como a loja está de verdade (ela pode ter fechado sozinha no prazo)
+const comInterruptor = (c) => ({ ...c, loja_aberta: c.estado?.aberta ?? c.loja_aberta });
+
 export default function Configuracoes() {
   const [form, setForm] = useState(null);
   const [salvo, setSalvo] = useState(null);
@@ -25,8 +28,8 @@ export default function Configuracoes() {
   useEffect(() => {
     adminFetch("/api/admin/configuracoes")
       .then((c) => {
-        setForm(c);
-        setSalvo(c);
+        setForm(comInterruptor(c));
+        setSalvo(comInterruptor(c));
       })
       .catch((e) => setMsg({ tipo: "erro", texto: e.message }));
   }, []);
@@ -65,9 +68,12 @@ export default function Configuracoes() {
     setSalvando(true);
     setMsg(null);
     try {
-      const novo = await adminFetch("/api/admin/configuracoes", { method: "PUT", body: regras });
-      setForm(novo);
-      setSalvo(novo);
+      const novo = await adminFetch("/api/admin/configuracoes", {
+        method: "PUT",
+        body: { ...regras, abrir: form.loja_aberta && !salvo.loja_aberta },
+      });
+      setForm(comInterruptor(novo));
+      setSalvo(comInterruptor(novo));
       setMsg({ tipo: "sucesso", texto: "Configurações salvas. A loja já mostra as mudanças." });
     } catch (err) {
       setMsg({ tipo: "erro", texto: err.message });
@@ -100,11 +106,11 @@ export default function Configuracoes() {
               <div className="mb-4 flex items-center gap-3 rounded-2xl bg-[#f6efee] p-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
-                    {!form.loja_aberta ? "Loja fechada" : form.estado && !form.estado.aberta ? "Fechou sozinha no prazo" : "Recebendo pedidos"}
+                    {form.loja_aberta ? "Recebendo pedidos" : !salvo.loja_aberta && form.estado?.motivo === "prazo" ? "Fechou sozinha no prazo" : "Loja fechada"}
                   </p>
                   <p className="text-sm text-[#85695e]">
-                    {form.loja_aberta && form.estado && !form.estado.aberta
-                      ? "Salve com a loja ligada para abrir para a próxima semana."
+                    {form.loja_aberta && !salvo.loja_aberta
+                      ? "Salve para abrir a loja para a próxima entrega."
                       : "Também dá para abrir e fechar na tela Início."}
                   </p>
                 </div>

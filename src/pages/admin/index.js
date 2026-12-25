@@ -223,7 +223,7 @@ function InterruptorLoja() {
             ? `Recebendo pedidos para ${formatarData(entrega.data)}, até ${formatarLimite(config)}, só do que está no estoque.`
             : fechouNoPrazo && proxima
             ? `Quando cadastrar o estoque, abra para a entrega de ${formatarData(proxima.data)}.`
-            : "Os clientes veem o cardápio, mas não conseguem fazer pedidos."}
+            : "Os clientes veem só os bolos que já estão no estoque, sem poder pedir."}
         </p>
         {erro && <p className="mt-2 text-red-800">{erro}</p>}
       </div>

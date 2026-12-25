@@ -54,10 +54,22 @@ export async function disponivelNaEntrega(data, { exceto = null, db = supabaseAd
   const produzido = {};
   const disponivel = {};
   for (const e of estoque) {
+    if (!(e.quantidade > 0)) continue; // 0 = fora do estoque
     produzido[e.produto_id] = e.quantidade;
     disponivel[e.produto_id] = Math.max(0, e.quantidade - (vendido[e.produto_id] || 0) - (reservado[e.produto_id] || 0));
   }
   return { produzido, vendido, reservado, disponivel };
+}
+
+/** Bolos cadastrados no estoque de uma entrega (só os ids), para mostrar a loja fechada. */
+async function bolosNoEstoque(data) {
+  if (!data || !supabaseAdmin) return [];
+  const { data: linhas, error } = await supabaseAdmin
+    .from("estoque_semana")
+    .select("produto_id, quantidade")
+    .eq("data_entrega", data);
+  if (error) throw error;
+  return linhas.filter((l) => l.quantidade > 0).map((l) => l.produto_id);
 }
 
 /** Para qual entrega a loja está vendendo (ou venderia, se for aberta agora). */
@@ -84,11 +96,15 @@ export function estadoLoja(config) {
 /**
  * Situação da loja agora:
  * - "aberta": vendendo o estoque da entrega `data`, com `disponivel` por bolo
- * - "fechada": fechada no painel, ou fechou sozinha depois do prazo (`motivo: "prazo"`)
+ * - "fechada": fechada no painel, ou fechou sozinha depois do prazo (`motivo: "prazo"`);
+ *   `previa` são os bolos já no estoque da próxima entrega, só para ver
  */
 export async function situacaoLoja(config, { sacola = null } = {}) {
   const e = estadoLoja(config);
-  if (!e.aberta) return { modo: "fechada", motivo: e.motivo, data: null, disponivel: {} };
+  if (!e.aberta) {
+    const previa = await bolosNoEstoque(entregaAtual(config));
+    return { modo: "fechada", motivo: e.motivo, data: null, disponivel: {}, previa };
+  }
   if (!supabaseAdmin) return { modo: "aberta", data: e.data, disponivel: {} };
   await expirarPedidos();
   const { disponivel } = await disponivelNaEntrega(e.data, { exceto: sacola });

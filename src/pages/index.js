@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
 import Quantidade from "@/components/loja/Quantidade";
-import { AvisoAjustes, useCarrinho } from "@/components/loja/Carrinho";
+import { AvisoAjustes, useCarrinho, useLimitesEmDia } from "@/components/loja/Carrinho";
 import { useSession } from "next-auth/react";
 import { IconeCalendario, IconeGrade, IconeLocal } from "@/components/loja/Icones";
 import { carregarCatalogo, carregarConfig, configPublica, maisPedidos } from "@/lib/loja";
@@ -16,9 +16,10 @@ export async function getServerSideProps({ res }) {
   const [config, { produtos, categorias }, populares] = await Promise.all([carregarConfig(), carregarCatalogo(), maisPedidos()]);
   const situacao = await situacaoLoja(config);
   const aberta = situacao.modo === "aberta";
-  // Loja aberta: só os bolos que a Margo pôs no estoque desta semana (os que acabaram aparecem como esgotados).
-  // Loja fechada: o cardápio todo, só para ver.
-  const visiveis = produtos.filter((p) => p.price != null && p.ativo !== false && (!aberta || p.id in situacao.disponivel));
+  // Só os bolos que a Margo pôs no estoque, com a loja aberta ou fechada.
+  // Aberta: os que acabaram aparecem como esgotados. Fechada: os da próxima entrega, só para ver.
+  const noEstoque = new Set(aberta ? Object.keys(situacao.disponivel) : situacao.previa);
+  const visiveis = produtos.filter((p) => p.price != null && p.ativo !== false && noEstoque.has(p.id));
   const ids = new Set(visiveis.map((p) => p.id));
   return {
     props: {
@@ -26,11 +27,13 @@ export async function getServerSideProps({ res }) {
       entrega: situacao.data,
       // Quanto de cada bolo ainda dá para pedir (descontando pedidos e sacolas de outras pessoas)
       estoque: aberta ? situacao.disponivel : null,
+      previa: situacao.previa || [],
       fechouNoPrazo: situacao.motivo === "prazo",
       produtos: visiveis,
       categorias,
       // Só mostra os mais pedidos quando há variedade
-      maisPedidos: populares.filter((id) => ids.has(id) && (!aberta || situacao.disponivel[id] > 0)).slice(0, 4),
+      maisPedidos:
+        visiveis.length > 6 ? populares.filter((id) => ids.has(id) && (!aberta || situacao.disponivel[id] > 0)).slice(0, 4) : [],
     },
   };
 }
@@ -48,9 +51,10 @@ function montarSecoes(produtos, categorias) {
 
 const fotoDaSecao = (s) => s.produtos.find((p) => p.product_images?.length) || s.produtos[0];
 
-export default function Loja({ config, entrega, estoque, fechouNoPrazo, produtos, categorias, maisPedidos = [] }) {
+export default function Loja({ config, entrega, estoque, previa, fechouNoPrazo, produtos, categorias, maisPedidos = [] }) {
   const carrinho = useCarrinho();
-  useSituacaoAtual({ entrega, estoque });
+  useSituacaoAtual({ entrega, estoque, previa });
+  useLimitesEmDia(estoque);
   const [aberto, setAberto] = useState(null);
   const [cliente, setCliente] = useState("");
   const [barraFixa, setBarraFixa] = useState(false);
@@ -134,7 +138,9 @@ export default function Loja({ config, entrega, estoque, fechouNoPrazo, produtos
                 ? `Pedidos até ${formatarLimite(config)}, enquanto durar o estoque`
                 : fechouNoPrazo
                 ? "Os pedidos desta semana já fecharam. Volte na próxima semana!"
-                : "Não estamos recebendo pedidos agora. Você ainda pode ver o cardápio."}
+                : produtos.length
+                ? "Ainda não estamos recebendo pedidos. Veja o que vem por aí!"
+                : "Não estamos recebendo pedidos agora."}
             </p>
           </div>
           {podePedir && (
@@ -224,11 +230,13 @@ export default function Loja({ config, entrega, estoque, fechouNoPrazo, produtos
 
       <AvisoAjustes className="mx-5 mt-5" />
 
-      {podePedir && produtos.length === 0 && (
+      {produtos.length === 0 && (
         <div className="cartao mx-5 mt-5 p-6 text-center">
-          <p className="text-xl font-semibold">O cardápio da semana está sendo preparado</p>
+          <p className="text-xl font-semibold">{podePedir ? "O cardápio da semana está sendo preparado" : "A loja está fechada"}</p>
           <p className="mt-2" style={{ color: "var(--cacau-suave)" }}>
-            Logo aparecem aqui os bolos disponíveis. Volte daqui a pouco!
+            {podePedir
+              ? "Logo aparecem aqui os bolos disponíveis. Volte daqui a pouco!"
+              : "Quando ela abrir, os bolos da semana aparecem aqui."}
           </p>
         </div>
       )}
@@ -248,12 +256,6 @@ export default function Loja({ config, entrega, estoque, fechouNoPrazo, produtos
         </section>
       )}
 
-
-      {!termo && secoes.length === 0 && (
-        <p className="px-5 py-16 text-center" style={{ color: "var(--cacau-suave)" }}>
-          O cardápio desta semana ainda não foi publicado. Volte mais tarde.
-        </p>
-      )}
 
       {!termo &&
         secoes.map((s) => (

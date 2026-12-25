@@ -39,7 +39,7 @@ Arquivos de regra mais importantes em `src/lib/`:
 | Arquivo | O que faz |
 |---|---|
 | `entrega.js` | Próxima entrega, entrega da semana, prazo de uma entrega (`limiteDaEntrega`, `prazoPassou`) e formatação de datas/horas/preços (sempre no horário de Brasília) |
-| `estoque.js` | Quanto dá para pedir por bolo (estoque − pedidos − reservas de outras sacolas), situação da loja (`aberta` ou `fechada`, com o motivo `painel` ou `prazo`) e `expirarPedidos()`, que passa para `nao_pago` os pedidos com o prazo do Pix vencido. Reserva: 60 min; Pix: 30 min |
+| `estoque.js` | Quanto dá para pedir por bolo (estoque − pedidos − reservas de outras sacolas), situação da loja (`aberta` ou `fechada`, com o motivo `painel` ou `prazo` e, em `previa`, os bolos já no estoque da próxima entrega) e `expirarPedidos()`, que passa para `nao_pago` os pedidos com o prazo do Pix vencido. Reserva: 60 min; Pix: 30 min |
 | `loja.js` | Lê configurações, cardápio e pedidos para as páginas; `maisPedidos()` conta os bolos mais pedidos nas últimas semanas |
 | `telefone.js` | Formata o WhatsApp enquanto se digita |
 | `pix.js` | Monta o código Pix (BR Code com CRC16) |
@@ -77,7 +77,7 @@ Todas passam por `adminRoute` (`src/lib/adminApi.js`), que confere a sessão e s
 | `/api/admin/products` | POST, PUT, PATCH, DELETE | Cria, edita e exclui produtos (com preço, custo e "no cardápio"); o PATCH só liga ou desliga o "no cardápio" |
 | `/api/admin/categories` | POST, PUT, DELETE | Cria, renomeia e exclui categorias (recusa excluir categoria com bolos) |
 | `/api/admin/images` | GET, POST, DELETE | Lista as fotos de um produto, gera um link de envio de uso único e apaga fotos |
-| `/api/admin/configuracoes` | GET, PUT, PATCH | Lê e salva as configurações (com `estado`: aberta ou fechada e o motivo); o PATCH só abre/fecha a loja. Abrir grava `aberta_para` com a próxima entrega |
+| `/api/admin/configuracoes` | GET, PUT, PATCH | Lê e salva as configurações (com `estado`: aberta ou fechada e o motivo); o PATCH só abre/fecha a loja. Abrir grava `aberta_para` com a próxima entrega. O PUT só abre a loja se receber `abrir: true` |
 | `/api/admin/financeiro` | GET | Totais, fatias do gráfico e vendas por produto de um período |
 | `/api/admin/notificacoes` | POST, DELETE | Inscreve ou remove um aparelho dos avisos |
 | `/api/admin/pix-teste` | POST | Gera um Pix de R$ 1,00 com os dados digitados nas Configurações, para conferir no banco |

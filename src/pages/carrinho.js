@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import AppShell from "@/components/loja/AppShell";
 import FotoProduto from "@/components/loja/FotoProduto";
-import { AvisoAjustes, useCarrinho } from "@/components/loja/Carrinho";
+import { AvisoAjustes, useCarrinho, useLimitesEmDia } from "@/components/loja/Carrinho";
 import { IconeCalendario, IconeLixeira } from "@/components/loja/Icones";
 import { carregarCatalogo, carregarConfig, configPublica } from "@/lib/loja";
 import { formatarTelefone } from "@/lib/telefone";
@@ -30,13 +30,14 @@ export async function getServerSideProps({ res }) {
       cardapio,
       entrega: situacao.data,
       estoque: situacao.modo === "aberta" ? situacao.disponivel : null,
+      previa: situacao.previa || [],
     },
   };
 }
 
 const VAZIO = { nome: "", telefone: "", setor: "", observacao: "" };
 
-export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
+export default function Sacola({ config, entrega, estoque, previa, cardapio = {} }) {
   const carrinho = useCarrinho();
   const router = useRouter();
   const [form, setForm] = useState(VAZIO);
@@ -44,7 +45,8 @@ export default function Sacola({ config, entrega, estoque, cardapio = {} }) {
   const [erro, setErro] = useState("");
 
   const conta = useConta();
-  const atualizarSituacao = useSituacaoAtual({ entrega, estoque });
+  const atualizarSituacao = useSituacaoAtual({ entrega, estoque, previa });
+  useLimitesEmDia(estoque);
 
   // Preenche nome/telefone/setor: da conta (se logado) ou do último pedido neste celular
   useEffect(() => {

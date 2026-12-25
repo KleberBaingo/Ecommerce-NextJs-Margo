@@ -1,5 +1,6 @@
 import { adminRoute, isUuid } from "@/lib/adminApi";
 import { MINUTOS_PAGAR, entregaAtual, expirarPedidos } from "@/lib/estoque";
+import { hojeEmBrasilia } from "@/lib/entrega";
 import { garantirCodigoEntrega } from "@/lib/codigoEntrega";
 
 // O código de entrega não vai para a lista do painel: quem entrega precisa recebê-lo do cliente
@@ -11,7 +12,9 @@ const STATUS = ["aguardando_pagamento", "pagamento_informado", "pago", "entregue
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 export default adminRoute({
-  // Lista os pedidos de uma data de entrega (padrão: a próxima) e as datas que têm pedidos
+  // Lista os pedidos de uma data de entrega e as datas que têm pedidos. Padrão: a entrega mais
+  // próxima (hoje ou depois) com pedido em aberto; sem nenhum, a entrega que está à venda.
+  // Assim, na sexta depois do prazo, o painel continua nos pedidos que vão ser entregues no dia.
   async GET(req, res, db) {
     await expirarPedidos(db);
     const { data: config } = await db.from("configuracoes").select("*").eq("id", 1).single();
@@ -25,7 +28,16 @@ export default adminRoute({
     if (erroDatas) throw erroDatas;
     const datas = [...new Set([...(proxima ? [proxima] : []), ...linhas.map((l) => l.data_entrega)])].sort().reverse();
 
-    const data = DATA.test(req.query.data || "") ? req.query.data : proxima || datas[0] || null;
+    const { data: abertos, error: erroAbertos } = await db
+      .from("pedidos")
+      .select("data_entrega")
+      .in("status", ["aguardando_pagamento", "pagamento_informado", "pago"])
+      .gte("data_entrega", hojeEmBrasilia())
+      .order("data_entrega", { ascending: true })
+      .limit(1);
+    if (erroAbertos) throw erroAbertos;
+
+    const data = DATA.test(req.query.data || "") ? req.query.data : abertos[0]?.data_entrega || proxima || datas[0] || null;
     let pedidos = [];
     if (data) {
       const { data: rows, error } = await db

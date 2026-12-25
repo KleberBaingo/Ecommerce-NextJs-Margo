@@ -10,10 +10,10 @@ const INTERVALO = 60 * 1000;
  * mudou, a loja fechou), recarrega os dados da página sem perder a rolagem.
  * Devolve uma função para forçar a atualização (ex.: depois de um erro de estoque).
  */
-export function useSituacaoAtual({ entrega, estoque }) {
+export function useSituacaoAtual({ entrega, estoque, previa }) {
   const router = useRouter();
-  const atual = useRef(assinaturaDasProps({ entrega, estoque }));
-  atual.current = assinaturaDasProps({ entrega, estoque });
+  const atual = useRef(assinaturaDasProps({ entrega, estoque, previa }));
+  atual.current = assinaturaDasProps({ entrega, estoque, previa });
   const ocupado = useRef(false);
 
   const recarregar = useCallback(

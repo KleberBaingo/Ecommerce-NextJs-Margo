@@ -65,10 +65,20 @@ export default adminRoute({
     if (campos.whatsapp && campos.whatsapp.replace(/\D/g, "").length < 10) {
       return res.status(400).json({ error: "Informe o WhatsApp com DDD." });
     }
-    // Abrindo agora (ou mudou o prazo com a loja aberta): vale para a próxima entrega
-    const { data: atual } = await db.from("configuracoes").select("loja_aberta, aberta_para").eq("id", 1).single();
-    if (campos.loja_aberta && (!atual?.loja_aberta || !estadoLoja({ ...atual, ...campos }).aberta)) {
+    // Salvar outra configuração (ex.: o Pix) não pode abrir a loja: ela só abre com `abrir`,
+    // que a tela manda quando o interruptor foi ligado.
+    const { data: atual, error: erroAtual } = await db.from("configuracoes").select("*").eq("id", 1).single();
+    if (erroAtual) throw erroAtual;
+    const depois = (c) => estadoLoja({ ...atual, ...c }).aberta;
+    if (estadoLoja(atual).aberta) {
+      // Já estava aberta e o prazo mudou: passa para a próxima entrega
+      if (campos.loja_aberta && !depois(campos)) campos.aberta_para = proximaEntrega(campos)?.data || null;
+    } else if (b.abrir === true) {
+      campos.loja_aberta = true;
       campos.aberta_para = proximaEntrega(campos)?.data || null;
+    } else {
+      campos.loja_aberta = atual.loja_aberta;
+      if (depois(campos)) campos.loja_aberta = false;
     }
     const { data, error } = await db.from("configuracoes").update(campos).eq("id", 1).select("*").single();
     if (error) throw error;

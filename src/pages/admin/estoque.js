@@ -113,7 +113,7 @@ export default function Estoque() {
         body: { data: dados.data, itens: alterados.map((id) => ({ id, quantidade: valores[id] > 0 ? valores[id] : "" })) },
       });
       await carregar();
-      setMsg({ texto: "Estoque salvo. A loja já mostra as quantidades novas para os clientes." });
+      setMsg({ texto: aberta ? "Estoque salvo. A loja já mostra as quantidades novas para os clientes." : "Estoque salvo. A loja está fechada: abra na tela Início para os clientes pedirem." });
     } catch (e) {
       setMsg({ erro: true, texto: e.message });
     }
@@ -148,7 +148,7 @@ export default function Estoque() {
           <p className="mt-3 text-[#4a2a1f]">
             {aberta
               ? `Os clientes só conseguem pedir o que está neste estoque. Pedidos até ${DIAS[c.dia_limite ?? 5]}, ${formatarHora(c.hora_limite || "07:00")}.`
-              : "A loja está fechada. Você pode deixar o estoque pronto: ele aparece para os clientes quando a loja abrir."}
+              : "A loja está fechada. Você pode deixar o estoque pronto: os clientes já veem estes bolos, mas só conseguem pedir quando a loja abrir."}
           </p>
 
           <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">

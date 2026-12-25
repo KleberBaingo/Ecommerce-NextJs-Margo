@@ -8,12 +8,12 @@ Não é preciso criar conta para comprar. Entrar com Google é opcional e serve 
 
 - **Topo:** saudação com o primeiro nome do cliente (da conta Google ou do último pedido feito no aparelho), o nome da loja e um selo com a situação:
   - **Aberta para pedidos:** só aparecem os bolos do estoque da semana, com o prazo ("Pedidos até sexta, às 7h, enquanto durar o estoque"). Veja [Venda pelo estoque](regras.md#venda-pelo-estoque).
-  - **Fechada esta semana:** o cardápio todo continua visível, mas não dá para pedir. Se fechou sozinha no prazo, aparece "Os pedidos desta semana já fecharam. Volte na próxima semana!".
+  - **Fechada esta semana:** aparecem só os bolos que já estão no estoque da próxima entrega ("Veja o que vem por aí!"), sem dar para pedir. Sem estoque, aparece "A loja está fechada". Se fechou sozinha no prazo, aparece "Os pedidos desta semana já fecharam. Volte na próxima semana!".
 - **Data da entrega:** um botão com o dia (ex.: "sex 18/12").
 - **Atalhos de categoria:** quadrados com foto ("Ver todos" e uma por categoria) que rolam a tela até a seção. Ao rolar, uma barra de categorias fica fixa no topo (no celular).
 - **Busca:** campo "Buscar sabor" (aparece quando o cardápio tem mais de 6 bolos). Procura no nome e na descrição, sem ligar para acentos ("pacoca" acha "Paçoca"), e mostra os resultados numa grade, ou "Nenhum bolo encontrado" com o link para voltar ao cardápio todo.
 - **Aviso da semana:** se a loja tiver um aviso cadastrado (ex.: "Nesta semana tem bolo de pote de Natal!"), ele aparece numa faixa de destaque.
-- **Os mais pedidos:** seção com até 4 bolos mais pedidos nas últimas 6 semanas (sem cancelados e não pagos), com o selo "Mais pedido" no cartão, também nas outras seções. Com a loja aberta, só entram bolos com estoque. Não aparece durante uma busca.
+- **Os mais pedidos:** seção com até 4 bolos mais pedidos nas últimas 6 semanas (sem cancelados e não pagos), com o selo "Mais pedido" no cartão, também nas outras seções. Só entram bolos do estoque, e a seção só aparece quando a loja mostra mais de 6 bolos. Não aparece durante uma busca.
 - **Seções por categoria:** cada categoria mostra seus bolos, em ordem alfabética das categorias. Bolos fora do cardápio ou sem preço não aparecem. Cada cartão tem foto, nome, preço e o botão **Adicionar**; depois de adicionar, vira um controle de − / quantidade / +.
 - **Estoque no cartão:** cada cartão mostra quantos ainda dá para pedir ("12 disponíveis", "Restam 3 unidades", "Você pegou as últimas") e o + para no limite. Bolo que acabou fica cinza, com o selo e o botão **Esgotado**. As unidades nas sacolas de outras pessoas não contam como disponíveis.
 - **Cardápio em preparação:** com a loja aberta e o estoque vazio, aparece "O cardápio da semana está sendo preparado".

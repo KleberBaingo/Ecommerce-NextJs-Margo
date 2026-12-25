@@ -6,7 +6,7 @@ Endereço: https://margo-bolos.vercel.app/admin
 
 - Entra-se com a conta Google. Só os e-mails da lista de administradores (variável `ADMIN_EMAILS`, veja [Parte técnica](tecnico.md#variáveis-de-ambiente)) conseguem abrir o painel.
 - Quem entra com outra conta vê "<e-mail> não tem acesso ao painel" e o botão **Entrar com outra conta**.
-- Administradores atuais: kleberdavidbaingo@gmail.com, margaretedavid80@gmail.com, baingo.karen@gmail.com, raynarajobs@gmail.com e gabrielbsmmoreira@gmail.com.
+- Administradores atuais: kleberdavidbaingo@gmail.com, margaretedavid80@gmail.com, baingo.karen@gmail.com, raynarajobs@gmail.com, gabrielbsmmoreira@gmail.com e matheusdemr@gmail.com.
 - Para incluir ou tirar alguém, muda-se a lista na Vercel e publica-se o site de novo. Quem já estava logado precisa sair e entrar de novo.
 
 ## Menu

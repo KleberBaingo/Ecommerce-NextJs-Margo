@@ -35,6 +35,7 @@ Uma linha por PR, do mais novo para o mais antigo: o que entrou, mudou ou saiu. 
 
 | Data | O que mudou |
 |---|---|
+| 23/12/2026 | matheusdemr@gmail.com incluído como administrador (`ADMIN_EMAILS` na Vercel). |
 | 16/12/2026 | gabrielbsmmoreira@gmail.com incluído como administrador (`ADMIN_EMAILS` na Vercel). |
 | 15/12/2026 | raynarajobs@gmail.com incluída como administradora (`ADMIN_EMAILS` na Vercel). |
 | 11/12/2026 | baingo.karen@gmail.com incluída como administradora (`ADMIN_EMAILS` na Vercel). |
